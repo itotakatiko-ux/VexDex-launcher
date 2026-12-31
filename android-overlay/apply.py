@@ -29,6 +29,10 @@ if 'android:icon=' in app_tag:
     app_tag = re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/turbo_launcher"', app_tag)
 else:
     app_tag = app_tag[:-1] + ' android:icon="@drawable/turbo_launcher">'
+if 'android:roundIcon=' in app_tag:
+    app_tag = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@drawable/turbo_launcher"', app_tag)
+else:
+    app_tag = app_tag[:-1] + ' android:roundIcon="@drawable/turbo_launcher">'
 src = src[:app_start] + app_tag + src[app_end + 1:]
 
 if 'android:name=".HomeActivity"' in src:
