@@ -55,24 +55,9 @@ jobs:
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}"
           yes | sdkmanager --licenses >/dev/null || true
 
-      - name: Apply Snowy Launcher application identity
+      - name: Apply Snowy Launcher Android overlay
         working-directory: horizon-upstream
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          gradle = Path("android/app/build.gradle")
-          source = gradle.read_text()
-          old = "applicationId testBuild ? 'com.lukagejak.horizon.test' : 'com.lukagejak.horizon'"
-          new = "applicationId testBuild ? 'com.snowy.launcher.test' : 'com.snowy.launcher'"
-          if source.count(old) != 1:
-              raise SystemExit("Unexpected upstream Gradle applicationId; refusing an unsafe patch")
-          gradle.write_text(source.replace(old, new))
-          strings = Path("android/app/src/main/res/values/strings.xml")
-          data = strings.read_text()
-          if data.count("<string name=\"app_name\">Horizon</string>") != 1:
-              raise SystemExit("Unexpected upstream app label; refusing an unsafe patch")
-          strings.write_text(data.replace("<string name=\"app_name\">Horizon</string>", "<string name=\"app_name\">Snowy Launcher</string>"))
-          PY
+        run: python3 ../android-overlay/apply.py
 
       - name: Fetch and verify Gradle wrapper
         working-directory: horizon-upstream
