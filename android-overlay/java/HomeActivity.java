@@ -23,6 +23,9 @@ public final class HomeActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void openClothingStore() {
+                runOnUiThread(() -> startActivity(new Intent(HomeActivity.this, ClothingStoreActivity.class)));
+            }
             @JavascriptInterface public void play() {
                 runOnUiThread(() -> startActivity(new Intent(HomeActivity.this, HorizonActivity.class)));
             }
