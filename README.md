@@ -1,12 +1,18 @@
-# VexDex Launcher
+# Snowy Launcher
 
-VexDex is an independent Android launcher project built around the Horizon Rust Minecraft Java Edition runtime.
+Snowy Launcher is an independent Android launcher project built around the Horizon Rust Minecraft Java Edition runtime.
 
 ## Project status
 
 **Build pipeline added. The first Android build has not yet been verified.**
 
-The Android build workflow checks out the reviewed upstream revision recorded in [UPSTREAM_REVISION.txt](UPSTREAM_REVISION.txt), applies the VexDex app label and Android application ID, then builds an ARM64 APK. The upstream game and launcher implementation remains the runtime. Its source is not copied into this repository; it is fetched at the pinned revision during CI.
+The Android build workflow checks out the reviewed upstream revision recorded in [UPSTREAM_REVISION.txt](UPSTREAM_REVISION.txt), applies the Snowy Launcher app label and Android application ID, then builds an ARM64 APK. The upstream game and launcher implementation remains the runtime. Its source is not copied into this repository; it is fetched at the pinned revision during CI.
+
+## App identity
+
+- Display name: Snowy Launcher
+- Android application ID: `com.snowy.launcher`
+- Intended app icon: the snowman image supplied by the project owner
 
 ## Target platform
 
@@ -25,7 +31,7 @@ The first run may take a while because it compiles the Rust game and packages th
 
 ## Goals
 
-- A clean VexDex-branded Android launcher
+- A clean Snowy Launcher-branded Android launcher
 - Reliable installation and launch of the supported Horizon runtime
 - Touch-friendly controls and configuration
 - Performance presets that favour lower-end devices where supported
@@ -33,9 +39,9 @@ The first run may take a while because it compiles the Rust game and packages th
 
 ## Important
 
-VexDex does not include Minecraft game files, Microsoft accounts, or paid game assets. Users must provide their own legitimate Minecraft: Java Edition entitlement.
+Snowy Launcher does not include Minecraft game files, Microsoft accounts, or paid game assets. Users must provide their own legitimate Minecraft: Java Edition entitlement.
 
-VexDex is not an official Minecraft, Mojang, Microsoft, or Horizon product. Minecraft is a trademark of Mojang Synergies AB.
+Snowy Launcher is not an official Minecraft, Mojang, Microsoft, or Horizon product. Minecraft is a trademark of Mojang Synergies AB.
 
 ## Licensing and attribution
 
