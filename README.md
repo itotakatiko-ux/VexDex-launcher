@@ -17,7 +17,13 @@ The Android build workflow checks out the reviewed upstream revision recorded in
 
 Having 8 GB of RAM alone does not guarantee compatibility or high FPS. GPU, Vulkan driver, CPU, thermal limits, and game settings matter.
 
-## Automated Android build\n\nEvery push to `main` starts the GitHub Actions workflow in `.github/workflows/android.yml`. It builds the APK and uploads it with the upstream license notices as a 14-day workflow artifact. The workflow can also be started manually from the Actions tab.\n\nThe first run may take a while because it compiles the Rust game and packages the Android Java runtime. A successful workflow is required before calling the APK tested or ready.\n\n## Goals
+## Automated Android build
+
+Every push to `main` starts the GitHub Actions workflow in `.github/workflows/android.yml`. It builds the APK and uploads it with the upstream license notices as a 14-day workflow artifact. The workflow can also be started manually from the Actions tab.
+
+The first run may take a while because it compiles the Rust game and packages the Android Java runtime. A successful workflow is required before calling the APK tested or ready.
+
+## Goals
 
 - A clean VexDex-branded Android launcher
 - Reliable installation and launch of the supported Horizon runtime
