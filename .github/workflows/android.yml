@@ -1,4 +1,4 @@
-name: Snowy Launcher Android build
+name: TURBO Launcher Android build
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: snowy-launcher-android-${{ github.ref }}
+  group: turbo-launcher-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build Snowy Launcher Android ARM64 APK
+    name: Build TURBO Launcher Android ARM64 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -23,7 +23,7 @@ jobs:
       HORIZON_ANDROID_JOBS: 2
       HORIZON_ANDROID_TEST: 0
     steps:
-      - name: Check out Snowy Launcher
+      - name: Check out TURBO Launcher
         uses: actions/checkout@v4
 
       - name: Check out Horizon Android runtime
@@ -55,7 +55,7 @@ jobs:
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}"
           yes | sdkmanager --licenses >/dev/null || true
 
-      - name: Apply Snowy Launcher Android overlay
+      - name: Apply TURBO Launcher Android overlay
         working-directory: horizon-upstream
         run: python3 ../android-overlay/apply.py
 
@@ -78,12 +78,19 @@ jobs:
           cp -R LICENSES android/build/notices/
           cp THIRD_PARTY_NOTICES.md android/build/notices/
 
-      - name: Upload Snowy Launcher APK and notices
+      - name: Rename APK for TURBO Launcher
+        working-directory: horizon-upstream
+        run: |
+          apk=$(find android/build -maxdepth 1 -name 'horizon-*-android-arm64.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" android/build/TURBO-Launcher-Android-ARM64.apk
+
+      - name: Upload TURBO Launcher APK and notices
         uses: actions/upload-artifact@v4
         with:
-          name: Snowy-Launcher-Android-ARM64
+          name: TURBO-Launcher-Android-ARM64
           path: |
-            horizon-upstream/android/build/horizon-*-android-arm64.apk
+            horizon-upstream/android/build/TURBO-Launcher-Android-ARM64.apk
             horizon-upstream/android/build/notices/
           if-no-files-found: error
           retention-days: 14
