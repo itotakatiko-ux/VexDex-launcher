@@ -1,4 +1,4 @@
-name: VexDex Android build
+name: Snowy Launcher Android build
 
 on:
   push:
@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: vexdex-android-${{ github.ref }}
+  group: snowy-launcher-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build VexDex Android ARM64 APK
+    name: Build Snowy Launcher Android ARM64 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -23,7 +23,7 @@ jobs:
       HORIZON_ANDROID_JOBS: 2
       HORIZON_ANDROID_TEST: 0
     steps:
-      - name: Check out VexDex
+      - name: Check out Snowy Launcher
         uses: actions/checkout@v4
 
       - name: Check out Horizon Android runtime
@@ -55,7 +55,7 @@ jobs:
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}"
           yes | sdkmanager --licenses >/dev/null || true
 
-      - name: Apply VexDex application identity
+      - name: Apply Snowy Launcher application identity
         working-directory: horizon-upstream
         run: |
           python3 - <<'PY'
@@ -63,7 +63,7 @@ jobs:
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
           old = "applicationId testBuild ? 'com.lukagejak.horizon.test' : 'com.lukagejak.horizon'"
-          new = "applicationId testBuild ? 'com.vexdex.launcher.test' : 'com.vexdex.launcher'"
+          new = "applicationId testBuild ? 'com.snowy.launcher.test' : 'com.snowy.launcher'"
           if source.count(old) != 1:
               raise SystemExit("Unexpected upstream Gradle applicationId; refusing an unsafe patch")
           gradle.write_text(source.replace(old, new))
@@ -71,7 +71,7 @@ jobs:
           data = strings.read_text()
           if data.count("<string name=\"app_name\">Horizon</string>") != 1:
               raise SystemExit("Unexpected upstream app label; refusing an unsafe patch")
-          strings.write_text(data.replace("<string name=\"app_name\">Horizon</string>", "<string name=\"app_name\">VexDex</string>"))
+          strings.write_text(data.replace("<string name=\"app_name\">Horizon</string>", "<string name=\"app_name\">Snowy Launcher</string>"))
           PY
 
       - name: Fetch and verify Gradle wrapper
@@ -93,10 +93,10 @@ jobs:
           cp -R LICENSES android/build/notices/
           cp THIRD_PARTY_NOTICES.md android/build/notices/
 
-      - name: Upload VexDex APK and notices
+      - name: Upload Snowy Launcher APK and notices
         uses: actions/upload-artifact@v4
         with:
-          name: VexDex-Android-ARM64
+          name: Snowy-Launcher-Android-ARM64
           path: |
             horizon-upstream/android/build/horizon-*-android-arm64.apk
             horizon-upstream/android/build/notices/
