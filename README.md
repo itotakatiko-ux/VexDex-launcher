@@ -4,9 +4,9 @@ VexDex is an independent Android launcher project built around the Horizon Rust 
 
 ## Project status
 
-**Early project scaffold. No APK has been built or released yet.**
+**Build pipeline added. The first Android build has not yet been verified.**
 
-The intended Android runtime reference is [MocLG/horizon-android](https://github.com/MocLG/horizon-android), an unofficial Android port of Horizon. VexDex will keep its own identity, package, configuration, and user interface while preserving upstream license and attribution requirements.
+The Android build workflow checks out the reviewed upstream revision recorded in [UPSTREAM_REVISION.txt](UPSTREAM_REVISION.txt), applies the VexDex app label and Android application ID, then builds an ARM64 APK. The upstream game and launcher implementation remains the runtime. Its source is not copied into this repository; it is fetched at the pinned revision during CI.
 
 ## Target platform
 
@@ -17,7 +17,7 @@ The intended Android runtime reference is [MocLG/horizon-android](https://github
 
 Having 8 GB of RAM alone does not guarantee compatibility or high FPS. GPU, Vulkan driver, CPU, thermal limits, and game settings matter.
 
-## Goals
+## Automated Android build\n\nEvery push to `main` starts the GitHub Actions workflow in `.github/workflows/android.yml`. It builds the APK and uploads it with the upstream license notices as a 14-day workflow artifact. The workflow can also be started manually from the Actions tab.\n\nThe first run may take a while because it compiles the Rust game and packages the Android Java runtime. A successful workflow is required before calling the APK tested or ready.\n\n## Goals
 
 - A clean VexDex-branded Android launcher
 - Reliable installation and launch of the supported Horizon runtime
