@@ -1,0 +1,5 @@
+Upstream: https://github.com/MocLG/horizon-android
+Pinned commit: a7e7101547ba5aa778ce791e3ac004584bc7759e
+Commit URL: https://github.com/MocLG/horizon-android/commit/a7e7101547ba5aa778ce791e3ac004584bc7759e
+
+The build workflow checks out this exact revision. Review and update this pin deliberately when upgrading the upstream runtime.
