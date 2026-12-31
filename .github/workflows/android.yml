@@ -1,0 +1,104 @@
+name: VexDex Android build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vexdex-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build VexDex Android ARM64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ANDROID_NDK_VERSION: 27.2.12479018
+      HORIZON_ANDROID_PROFILE: release
+      HORIZON_ANDROID_JOBS: 2
+      HORIZON_ANDROID_TEST: 0
+    steps:
+      - name: Check out VexDex
+        uses: actions/checkout@v4
+
+      - name: Check out Horizon Android runtime
+        uses: actions/checkout@v4
+        with:
+          repository: MocLG/horizon-android
+          ref: main
+          path: horizon-upstream
+
+      - name: Install host dependencies
+        run: sudo apt-get update && sudo apt-get install --yes python3 xz-utils zip
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}"
+          yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Apply VexDex application identity
+        working-directory: horizon-upstream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          old = "applicationId testBuild ? 'com.lukagejak.horizon.test' : 'com.lukagejak.horizon'"
+          new = "applicationId testBuild ? 'com.vexdex.launcher.test' : 'com.vexdex.launcher'"
+          if source.count(old) != 1:
+              raise SystemExit("Unexpected upstream Gradle applicationId; refusing an unsafe patch")
+          gradle.write_text(source.replace(old, new))
+          strings = Path("android/app/src/main/res/values/strings.xml")
+          data = strings.read_text()
+          if data.count("<string name=\"app_name\">Horizon</string>") != 1:
+              raise SystemExit("Unexpected upstream app label; refusing an unsafe patch")
+          strings.write_text(data.replace("<string name=\"app_name\">Horizon</string>", "<string name=\"app_name\">VexDex</string>"))
+          PY
+
+      - name: Fetch and verify Gradle wrapper
+        working-directory: horizon-upstream
+        run: |
+          jar=android/gradle/wrapper/gradle-wrapper.jar
+          curl -fsSL -o "$jar" https://raw.githubusercontent.com/gradle/gradle/v8.14.5/gradle/wrapper/gradle-wrapper.jar
+          echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  $jar" | sha256sum -c -
+
+      - name: Build Android APK
+        working-directory: horizon-upstream
+        run: android/build.sh
+
+      - name: Preserve upstream license notices
+        working-directory: horizon-upstream
+        run: |
+          mkdir -p android/build/notices
+          cp LICENSE android/build/notices/
+          cp -R LICENSES android/build/notices/
+          cp THIRD_PARTY_NOTICES.md android/build/notices/
+
+      - name: Upload VexDex APK and notices
+        uses: actions/upload-artifact@v4
+        with:
+          name: VexDex-Android-ARM64
+          path: |
+            horizon-upstream/android/build/horizon-*-android-arm64.apk
+            horizon-upstream/android/build/notices/
+          if-no-files-found: error
+          retention-days: 14
