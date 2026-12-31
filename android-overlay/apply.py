@@ -33,11 +33,11 @@ src = src[:app_start] + app_tag + src[app_end + 1:]
 
 if 'android:name=".HomeActivity"' in src:
     raise SystemExit("HomeActivity already installed; refusing to patch twice.")
-m = re.search(r'<activity[^>]*android:name="\\.HorizonActivity"[^>]*>.*?</activity>', src, re.S)
+m = re.search(r'<activity[^>]*android:name="\.HorizonActivity"[^>]*>.*?</activity>', src, re.S)
 if not m:
     raise SystemExit("HorizonActivity declaration not found.")
 activity = m.group(0)
-launcher = re.compile(r'<intent-filter>\\s*<action android:name="android.intent.action.MAIN"\\s*/>\\s*<category android:name="android.intent.category.LAUNCHER"\\s*/>\\s*</intent-filter>', re.S)
+launcher = re.compile(r'<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>', re.S)
 activity2, count = launcher.subn("", activity)
 if count != 1:
     raise SystemExit(f"Expected one Horizon launcher filter, found {count}.")
