@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: MocLG/horizon-android
-          ref: main
+          ref: a7e7101547ba5aa778ce791e3ac004584bc7759e
           path: horizon-upstream
 
       - name: Install host dependencies
