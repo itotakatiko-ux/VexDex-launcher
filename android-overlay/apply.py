@@ -66,6 +66,22 @@ java = root / "java/HomeActivity.java"
 dest = app / "src/main/java/com/lukagejak/horizon/HomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(java, dest)
+clothing = root / "java/ClothingStoreActivity.java"
+clothing_dest = app / "src/main/java/com/lukagejak/horizon/ClothingStoreActivity.java"
+if not clothing.exists():
+    raise SystemExit("Missing ClothingStoreActivity.java")
+shutil.copy2(clothing, clothing_dest)
+manifest_text = manifest.read_text(encoding="utf-8")
+if 'android:name=".ClothingStoreActivity"' not in manifest_text:
+    insert_at = manifest_text.index("<provider")
+    activity = '''
+        <activity
+            android:name=".ClothingStoreActivity"
+            android:exported="false"
+            android:screenOrientation="sensorPortrait" />
+'''
+    manifest_text = manifest_text[:insert_at] + activity + manifest_text[insert_at:]
+    manifest.write_text(manifest_text, encoding="utf-8")
 assets = root / "assets" / "snowy"
 if assets.exists():
     shutil.copytree(assets, app / "src/main/assets/snowy", dirs_exist_ok=True)
