@@ -57,7 +57,7 @@ dest.parent.mkdir(parents=True, exist_ok=True)
 if not java.exists():
     raise SystemExit("Missing android-overlay/java/HomeActivity.java")
 shutil.copy2(java, dest)
-assets = root / "assets"
+assets = root / "assets" / "snowy"
 if assets.exists():
     shutil.copytree(assets, app / "src/main/assets/snowy", dirs_exist_ok=True)
 print("Snowy Android launcher entry point installed.")
