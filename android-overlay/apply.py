@@ -16,9 +16,9 @@ def replace_once(path, old, new):
     path.write_text(s.replace(old, new), encoding="utf-8")
 
 replace_once(gradle,
-    "applicationId testBuild ? 'com.snowy.launcher.test' : 'com.snowy.launcher'",
+    "applicationId testBuild ? 'com.lukagejak.horizon.test' : 'com.lukagejak.horizon'",
     "applicationId testBuild ? 'com.turbo.launcher.test' : 'com.turbo.launcher'")
-replace_once(strings, '<string name="app_name">Snowy Launcher</string>',
+replace_once(strings, '<string name="app_name">Horizon</string>',
     '<string name="app_name">TURBO Launcher</string>')
 
 src = manifest.read_text(encoding="utf-8")
