@@ -21,6 +21,8 @@ import android.widget.SeekBar;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class HomeActivity extends Activity {
     private static final int PICK_SKIN=7302;
@@ -34,6 +36,7 @@ public final class HomeActivity extends Activity {
     private LinearLayout controlPanel;
     private float uiScale=1f;
     private int glassAlpha=190;
+    private final List<View> glassViews=new ArrayList<>();
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -77,7 +80,7 @@ public final class HomeActivity extends Activity {
         toolsLp.rightMargin=dp(22);toolsLp.topMargin=dp(18);root.addView(tools,toolsLp);
 
         controlPanel=new LinearLayout(this);controlPanel.setOrientation(LinearLayout.VERTICAL);
-        controlPanel.setPadding(dp(16),dp(13),dp(16),dp(13));controlPanel.setBackground(glassBackground());
+        controlPanel.setPadding(dp(16),dp(13),dp(16),dp(13));controlPanel.setBackground(glassBackground());glassViews.add(controlPanel);
         TextView versionTitle=txt("GAME VERSION",9,CYAN,true);controlPanel.addView(versionTitle);
         TextView version=txt("Minecraft Java • Runtime default",12,Color.WHITE,true);
         version.setPadding(0,dp(4),0,dp(8));controlPanel.addView(version);
@@ -95,7 +98,7 @@ public final class HomeActivity extends Activity {
         panelLp.leftMargin=dp(24);panelLp.bottomMargin=dp(22);root.addView(controlPanel,panelLp);
 
         LinearLayout profile=new LinearLayout(this);profile.setOrientation(LinearLayout.VERTICAL);
-        profile.setPadding(dp(12),dp(8),dp(12),dp(8));profile.setBackground(glassBackground());
+        profile.setPadding(dp(12),dp(8),dp(12),dp(8));profile.setBackground(glassBackground());glassViews.add(profile);
         accountLabel=txt(accountMode,11,Color.WHITE,true);profile.addView(accountLabel);
         skinStatus=txt(skinFile.exists()?"CUSTOM SKIN LOADED":"DEFAULT STEVE SKIN",9,CYAN,true);
         skinStatus.setPadding(0,dp(4),0,0);profile.addView(skinStatus);
@@ -166,11 +169,15 @@ public final class HomeActivity extends Activity {
         }).setNegativeButton("Cancel",null).show();
     }
     private void applyDisplaySettings(){
-        if(controlPanel!=null){controlPanel.setScaleX(uiScale);controlPanel.setScaleY(uiScale);controlPanel.setBackground(glassBackground());}
+        for(View panel:glassViews){
+            panel.setScaleX(uiScale);panel.setScaleY(uiScale);
+            panel.setBackground(glassBackground());
+            panel.invalidate();
+        }
     }
     private TextView glassButton(String s,Runnable r){
         TextView t=txt(s,11,Color.WHITE,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(14),dp(12),dp(14),dp(12));
-        t.setBackground(glassBackground());t.setOnClickListener(v->r.run());return t;
+        t.setBackground(glassBackground());glassViews.add(t);t.setOnClickListener(v->r.run());return t;
     }
     private Button actionButton(String s){
         Button b=new Button(this);b.setText(s);b.setTextSize(16);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setAllCaps(false);b.setTextColor(NAVY);
