@@ -3,6 +3,7 @@ package com.lukagejak.horizon;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.view.MotionEvent;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.GLUtils;
@@ -28,6 +29,28 @@ public final class Steve3DView extends GLSurfaceView {
         setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
     }
     public void setSkinPath(String path){player.skinPath=path;player.reload=true;requestRender();}
+    private float lastX,lastY;
+    private boolean dragging;
+    @Override public boolean onTouchEvent(MotionEvent event){
+        switch(event.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:
+                lastX=event.getX();lastY=event.getY();dragging=true;return true;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                lastX=event.getX(0);lastY=event.getY(0);return true;
+            case MotionEvent.ACTION_MOVE:
+                if(dragging&&event.getPointerCount()>0){
+                    float x=event.getX(0),y=event.getY(0);
+                    player.rotateBy((x-lastX)*0.55f,(y-lastY)*0.45f);
+                    lastX=x;lastY=y;return true;
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                dragging=false;performClick();return true;
+            default:return true;
+        }
+    }
+    @Override public boolean performClick(){super.performClick();return true;}
 
     private static final class PlayerRenderer implements Renderer {
         private static final String VS="attribute vec3 aPos;attribute vec2 aUv;uniform mat4 uMvp;varying vec2 vUv;void main(){gl_Position=uMvp*vec4(aPos,1.0);vUv=aUv;}";
@@ -38,6 +61,8 @@ public final class Steve3DView extends GLSurfaceView {
         private float[] projection=new float[16],view=new float[16],model=new float[16],mvp=new float[16],tmp=new float[16];
         volatile String skinPath;
         volatile boolean reload=true;
+        volatile float touchYaw=0f,touchPitch=0f;
+        void rotateBy(float dx,float dy){touchYaw+=dx;touchPitch=Math.max(-65f,Math.min(65f,touchPitch+dy));}
         private long start;
 
         @Override public void onSurfaceCreated(GL10 gl,EGLConfig cfg){
@@ -91,7 +116,7 @@ public final class Steve3DView extends GLSurfaceView {
             GLES20.glUseProgram(program);GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,texture);GLES20.glUniform1i(texLoc,0);
             float turn=(float)((System.currentTimeMillis()-start)*0.00022);
-            Matrix.setIdentityM(model,0);Matrix.translateM(model,0,0,-.08f,0);Matrix.rotateM(model,0,(float)Math.sin(turn)*9f+12f,0,1,0);
+            Matrix.setIdentityM(model,0);Matrix.translateM(model,0,0,-.08f,0);Matrix.rotateM(model,0,touchYaw+(float)Math.sin(turn)*2f,0,1,0);Matrix.rotateM(model,0,touchPitch,1,0,0);
             Matrix.multiplyMM(tmp,0,view,0,model,0);Matrix.multiplyMM(mvp,0,projection,0,tmp,0);
             // Head, torso, arms and legs, each a textured cuboid.
             box(-.0f,1.20f,0,.72f,.72f,.68f,headUv());
