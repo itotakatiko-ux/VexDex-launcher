@@ -1,11 +1,19 @@
-# Snowy Android overlay
+# TURBO Launcher Android overlay
 
-This directory is the Android home-screen integration layer for the pinned Horizon Android runtime.
+This overlay installs a native Android launcher home into the pinned Horizon Android runtime.
 
-## Status and boundaries
-The checked-in launcher shell can provide the Snowy home screen and hand off to Horizon. A skin image preview is not the same as changing the authenticated Minecraft Java profile. The latter requires a secure Microsoft/Xbox/Minecraft authentication flow and a supported Minecraft profile skin update operation. Do not report a skin upload as successful until the profile API confirms it.
+## Current implementation
+- HomeActivity is a Java Android Activity. It does not use WebView or load HTML.
+- The home screen is landscape and draws a native winter scene with snowfall, cabin, and a 2D pixel Steve.
+- The launcher hands off to HorizonActivity for the Minecraft runtime.
+- ClothingStoreActivity imports a 64x64 PNG, applies simple cosmetic pixel overlays, and exports a PNG.
 
-The winter MP4 and the owner-provided snowman icon must be added as binary repository assets. They are not embedded in this text-only integration commit.
+## Not implemented
+- The originally requested winter MP4 background and a 3D Steve model.
+- Ely.by authentication.
+- Minecraft version installation/selection.
+- Applying an imported skin to the running game or authenticated profile.
+- Full physical-device validation and release signing.
 
 ## Build
-The GitHub Actions workflow checks out the pinned upstream runtime, runs the integration script, and builds an ARM64 APK. A successful CI build is not a substitute for device testing or release signing.
+GitHub Actions checks out the pinned Horizon Android runtime, applies this overlay, and builds an ARM64 APK. CI success alone is not a substitute for device testing.
