@@ -107,6 +107,7 @@ public final class HomeActivity extends Activity {
         profileLp.rightMargin=dp(24);profileLp.bottomMargin=dp(24);root.addView(profile,profileLp);
         setContentView(root);
         applyDisplaySettings();
+        UpdateManager.checkOnLaunch(this);
     }
 
     private void playBackgroundVideo(){
