@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -16,147 +15,174 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.VideoView;
 import android.widget.Toast;
+import android.widget.VideoView;
+import android.widget.SeekBar;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
-/** TURBO Launcher native home screen. */
 public final class HomeActivity extends Activity {
+    private static final int PICK_SKIN=7302;
     private static final int NAVY=Color.rgb(13,16,32), ORANGE=Color.rgb(255,122,26), CYAN=Color.rgb(31,200,255);
-    private TextView accountLabel;
-    private String accountMode;
     private SharedPreferences prefs;
+    private String accountMode;
+    private TextView accountLabel, skinStatus;
     private VideoView backgroundVideo;
+    private Steve3DView steveView;
+    private FrameLayout root;
+    private LinearLayout controlPanel;
+    private float uiScale=1f;
+    private int glassAlpha=190;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
+            View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         prefs=getSharedPreferences("turbo_launcher",MODE_PRIVATE);
         accountMode=prefs.getString("account_mode","Guest (offline)");
+        uiScale=prefs.getFloat("ui_scale",1f);
+        glassAlpha=prefs.getInt("glass_alpha",190);
 
-        FrameLayout root=new FrameLayout(this);
-        root.setBackgroundColor(NAVY);
+        root=new FrameLayout(this); root.setBackgroundColor(NAVY);
         backgroundVideo=new VideoView(this);
         root.addView(backgroundVideo,new FrameLayout.LayoutParams(-1,-1));
         playBackgroundVideo();
-
-        View tint=new View(this);
-        tint.setBackgroundColor(0x550D1020);
+        View tint=new View(this); tint.setBackgroundColor(0x330D1020);
         root.addView(tint,new FrameLayout.LayoutParams(-1,-1));
 
+        steveView=new Steve3DView(this);
+        steveView.setZOrderMediaOverlay(true);
+        FrameLayout.LayoutParams steveLp=new FrameLayout.LayoutParams(dp(330),dp(430),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        steveLp.rightMargin=dp(22); root.addView(steveView,steveLp);
+        File skinFile=new File(getFilesDir(),"turbo_skin.png");
+        if(skinFile.exists()) steveView.setSkinPath(skinFile.getAbsolutePath());
+
         LinearLayout brand=new LinearLayout(this);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
         brand.setOrientation(LinearLayout.VERTICAL);
-        TextView title=txt("TURBO",30,Color.WHITE,true);
-        title.setLetterSpacing(.12f); brand.addView(title);
-        TextView sub=txt("MINECRAFT JAVA LAUNCHER",10,ORANGE,true);
-        sub.setLetterSpacing(.2f); brand.addView(sub);
+        TextView title=txt("TURBO",30,Color.WHITE,true);title.setLetterSpacing(.12f);brand.addView(title);
+        TextView sub=txt("MINECRAFT JAVA LAUNCHER",10,ORANGE,true);sub.setLetterSpacing(.2f);brand.addView(sub);
         FrameLayout.LayoutParams brandLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);
         brandLp.leftMargin=dp(26);brandLp.topMargin=dp(18);root.addView(brand,brandLp);
 
-        LinearLayout tools=new LinearLayout(this);
-        tools.setGravity(Gravity.CENTER_VERTICAL);tools.setOrientation(LinearLayout.HORIZONTAL);
-        tools.addView(glassButton("PROFILE",()->showAccounts()));
-        tools.addView(gap(8));
-        tools.addView(glassButton("SKIN",()->startActivity(new Intent(this,ClothingStoreActivity.class))));
-        tools.addView(gap(8));
-        tools.addView(glassButton("SETTINGS",()->showSettings()));
+        LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.addView(glassButton("PROFILE",this::showAccounts));tools.addView(gap(8));
+        tools.addView(glassButton("CHANGE SKIN",this::chooseSkin));tools.addView(gap(8));
+        tools.addView(glassButton("DISPLAY & SETTINGS",this::showSettings));
         FrameLayout.LayoutParams toolsLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
         toolsLp.rightMargin=dp(22);toolsLp.topMargin=dp(18);root.addView(tools,toolsLp);
 
-        LinearLayout bottom=new LinearLayout(this);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);bottom.setOrientation(LinearLayout.HORIZONTAL);
+        controlPanel=new LinearLayout(this);controlPanel.setOrientation(LinearLayout.VERTICAL);
+        controlPanel.setPadding(dp(16),dp(13),dp(16),dp(13));controlPanel.setBackground(glassBackground());
+        TextView versionTitle=txt("GAME VERSION",9,CYAN,true);controlPanel.addView(versionTitle);
+        TextView version=txt("Minecraft Java • Runtime default",12,Color.WHITE,true);
+        version.setPadding(0,dp(4),0,dp(8));controlPanel.addView(version);
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         Button play=actionButton("▶  PLAY");
         play.setOnClickListener(v->{
-            if(!"Guest (offline)".equals(accountMode)){
-                Toast.makeText(this,"Choose Guest until account sign-in is available.",Toast.LENGTH_LONG).show();return;
-            }
+            if(!"Guest (offline)".equals(accountMode)){Toast.makeText(this,"Select Guest to play offline.",Toast.LENGTH_LONG).show();return;}
             startActivity(new Intent(this,HorizonActivity.class));
         });
-        bottom.addView(play,new LinearLayout.LayoutParams(dp(174),dp(54)));
-        LinearLayout versionBox=new LinearLayout(this);
-        versionBox.setOrientation(LinearLayout.VERTICAL);versionBox.setPadding(dp(14),dp(7),dp(14),dp(7));
-        versionBox.setBackground(glassBackground());
-        versionBox.addView(txt("VERSION",9,CYAN,true));
-        versionBox.addView(txt("DEFAULT  ▾",12,Color.WHITE,true));
-        versionBox.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Minecraft version")
-            .setMessage("Version selection is not available yet. The installed game runtime will be opened.")
-            .setPositiveButton("OK",null).show());
-        LinearLayout.LayoutParams vlp=new LinearLayout.LayoutParams(-2,dp(54));vlp.leftMargin=dp(10);bottom.addView(versionBox,vlp);
-        FrameLayout.LayoutParams bottomLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);
-        bottomLp.leftMargin=dp(24);bottomLp.bottomMargin=dp(22);root.addView(bottom,bottomLp);
+        actions.addView(play,new LinearLayout.LayoutParams(dp(174),dp(52)));
+        TextView guest=txt("GUEST ENABLED",10,CYAN,true);
+        guest.setPadding(dp(12),0,0,0);actions.addView(guest);
+        controlPanel.addView(actions);
+        FrameLayout.LayoutParams panelLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);
+        panelLp.leftMargin=dp(24);panelLp.bottomMargin=dp(22);root.addView(controlPanel,panelLp);
 
-        accountLabel=txt(accountMode,11,Color.WHITE,true);
-        accountLabel.setPadding(dp(12),dp(7),dp(12),dp(7));
-        accountLabel.setBackground(glassBackground());
-        FrameLayout.LayoutParams accountLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
-        accountLp.rightMargin=dp(24);accountLp.bottomMargin=dp(28);root.addView(accountLabel,accountLp);
+        LinearLayout profile=new LinearLayout(this);profile.setOrientation(LinearLayout.VERTICAL);
+        profile.setPadding(dp(12),dp(8),dp(12),dp(8));profile.setBackground(glassBackground());
+        accountLabel=txt(accountMode,11,Color.WHITE,true);profile.addView(accountLabel);
+        skinStatus=txt(skinFile.exists()?"CUSTOM SKIN LOADED":"DEFAULT STEVE SKIN",9,CYAN,true);
+        skinStatus.setPadding(0,dp(4),0,0);profile.addView(skinStatus);
+        FrameLayout.LayoutParams profileLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
+        profileLp.rightMargin=dp(24);profileLp.bottomMargin=dp(24);root.addView(profile,profileLp);
         setContentView(root);
+        applyDisplaySettings();
     }
 
     private void playBackgroundVideo(){
         try {
             File video=new File(getCacheDir(),"turbo_background.mp4");
-            if(!video.exists()){
-                try(InputStream in=getAssets().open("turbo_background.mp4");
-                    FileOutputStream out=new FileOutputStream(video)){
-                    byte[] buffer=new byte[8192];int n;
-                    while((n=in.read(buffer))>0) out.write(buffer,0,n);
-                }
+            if(!video.exists()) try(InputStream in=getAssets().open("turbo_background.mp4");FileOutputStream out=new FileOutputStream(video)){
+                byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);
             }
             backgroundVideo.setVideoURI(Uri.fromFile(video));
-            backgroundVideo.setOnPreparedListener(mp->{mp.setVolume(0f,0f);mp.setLooping(true);backgroundVideo.start();});
-            backgroundVideo.setOnErrorListener((mp,what,extra)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
-        } catch(Exception ignored) { backgroundVideo.setBackgroundColor(NAVY); }
+            backgroundVideo.setOnPreparedListener(mp->{mp.setVolume(0,0);mp.setLooping(true);backgroundVideo.start();});
+            backgroundVideo.setOnErrorListener((mp,w,e)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
+        } catch(Exception e){backgroundVideo.setBackgroundColor(NAVY);}
+    }
+
+    private void chooseSkin(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");
+        startActivityForResult(i,PICK_SKIN);
+    }
+    @Override protected void onActivityResult(int req,int result,Intent data){
+        super.onActivityResult(req,result,data);
+        if(req!=PICK_SKIN||result!=RESULT_OK||data==null||data.getData()==null)return;
+        try(InputStream in=getContentResolver().openInputStream(data.getData())){
+            android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(in);
+            if(bmp==null||bmp.getWidth()!=64||bmp.getHeight()!=64){toast("Choose a standard 64×64 Minecraft PNG skin.");return;}
+            File out=new File(getFilesDir(),"turbo_skin.png");
+            try(FileOutputStream stream=new FileOutputStream(out)){bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream);}
+            steveView.setSkinPath(out.getAbsolutePath());skinStatus.setText("CUSTOM SKIN LOADED");
+            toast("Skin imported and applied to the 3D Steve preview.");
+        }catch(Exception e){toast("Skin import failed: "+e.getMessage());}
     }
 
     private void showAccounts(){
-        String[] choices={"Guest (offline)","Ely.by"};
-        new AlertDialog.Builder(this).setTitle("Player account").setItems(choices,(d,w)->{
-            if(w==0){accountMode="Guest (offline)";prefs.edit().putString("account_mode",accountMode).apply();accountLabel.setText(accountMode);}
-            else new AlertDialog.Builder(this).setTitle("Ely.by")
-                .setMessage("Ely.by sign-in is not connected yet. This build will not ask for or store your password.")
-                .setPositiveButton("OK",null).show();
-        }).show();
+        new AlertDialog.Builder(this).setTitle("Player profile")
+            .setMessage("Guest account is enabled and works offline. No sign-in is required. Ely.by login is not configured in this build.")
+            .setPositiveButton("Continue as Guest",(d,w)->{accountMode="Guest (offline)";prefs.edit().putString("account_mode",accountMode).apply();accountLabel.setText(accountMode);})
+            .setNegativeButton("Close",null).show();
     }
+
     private void showSettings(){
-        String[] options={"Game version","Memory","About TURBO"};
-        new AlertDialog.Builder(this).setTitle("Settings").setItems(options,(d,w)->{
-            String msg=w==0?"Version selection is not available yet.":w==1?
-                "Memory allocation is managed by the installed game runtime.":
-                "TURBO is an independent launcher interface for Minecraft Java on Android.";
-            new AlertDialog.Builder(this).setMessage(msg).setPositiveButton("Close",null).show();
+        String[] items={"Display scale: "+(int)(uiScale*100)+"%","Glass transparency: "+(int)(glassAlpha*100/255)+"%","Restore default display settings"};
+        new AlertDialog.Builder(this).setTitle("TURBO display & settings").setItems(items,(d,which)->{
+            if(which==0) editScale();
+            else if(which==1) editTransparency();
+            else {uiScale=1f;glassAlpha=190;prefs.edit().putFloat("ui_scale",uiScale).putInt("glass_alpha",glassAlpha).apply();applyDisplaySettings();}
         }).show();
     }
-    private TextView glassButton(String label,Runnable run){
-        TextView v=txt(label,11,Color.WHITE,true);v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(15),dp(12),dp(15),dp(12));v.setBackground(glassBackground());
-        v.setOnClickListener(x->run.run());return v;
+    private void editScale(){
+        LinearLayout box=new LinearLayout(this);box.setPadding(dp(22),dp(12),dp(22),dp(4));box.setOrientation(LinearLayout.VERTICAL);
+        TextView label=txt("Interface size",14,Color.WHITE,true);box.addView(label);
+        SeekBar bar=new SeekBar(this);bar.setMax(4);bar.setProgress(Math.max(0,Math.min(4,Math.round((uiScale-.8f)/.1f))));box.addView(bar);
+        new AlertDialog.Builder(this).setTitle("Display scale").setView(box).setPositiveButton("Apply",(d,w)->{
+            uiScale=.8f+bar.getProgress()*.1f;prefs.edit().putFloat("ui_scale",uiScale).apply();applyDisplaySettings();
+        }).setNegativeButton("Cancel",null).show();
     }
-    private Button actionButton(String label){
-        Button b=new Button(this);b.setText(label);b.setTextSize(16);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        b.setAllCaps(false);b.setTextColor(NAVY);
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.rgb(255,170,65),ORANGE});bg.setCornerRadius(dp(15));b.setBackground(bg);
-        b.setElevation(dp(7));return b;
+    private void editTransparency(){
+        LinearLayout box=new LinearLayout(this);box.setPadding(dp(22),dp(12),dp(22),dp(4));box.setOrientation(LinearLayout.VERTICAL);
+        TextView label=txt("Glass panel opacity",14,Color.WHITE,true);box.addView(label);
+        SeekBar bar=new SeekBar(this);bar.setMax(220);bar.setProgress(glassAlpha);box.addView(bar);
+        new AlertDialog.Builder(this).setTitle("Glass transparency").setView(box).setPositiveButton("Apply",(d,w)->{
+            glassAlpha=bar.getProgress();prefs.edit().putInt("glass_alpha",glassAlpha).apply();applyDisplaySettings();
+        }).setNegativeButton("Cancel",null).show();
+    }
+    private void applyDisplaySettings(){
+        if(controlPanel!=null){controlPanel.setScaleX(uiScale);controlPanel.setScaleY(uiScale);controlPanel.setBackground(glassBackground());}
+    }
+    private TextView glassButton(String s,Runnable r){
+        TextView t=txt(s,11,Color.WHITE,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(14),dp(12),dp(14),dp(12));
+        t.setBackground(glassBackground());t.setOnClickListener(v->r.run());return t;
+    }
+    private Button actionButton(String s){
+        Button b=new Button(this);b.setText(s);b.setTextSize(16);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setAllCaps(false);b.setTextColor(NAVY);
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{Color.rgb(255,170,65),ORANGE});g.setCornerRadius(dp(15));b.setBackground(g);return b;
     }
     private GradientDrawable glassBackground(){
-        GradientDrawable g=new GradientDrawable();g.setColor(0xCC17213B);g.setCornerRadius(dp(13));
-        g.setStroke(dp(1),0x887E9ABD);return g;
+        GradientDrawable g=new GradientDrawable();g.setColor((glassAlpha<<24)|0x0017213B);g.setCornerRadius(dp(14));g.setStroke(dp(1),0x997E9ABD);return g;
     }
-    private TextView txt(String s,float size,int color,boolean bold){
-        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
-        t.setTypeface(Typeface.DEFAULT,bold?Typeface.BOLD:Typeface.NORMAL);return t;
-    }
-    private View gap(int w){View v=new View(this);v.setLayoutParams(new LinearLayout.LayoutParams(dp(w),1));return v;}
+    private TextView txt(String s,float size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setTypeface(Typeface.DEFAULT,bold?Typeface.BOLD:Typeface.NORMAL);return t;}
+    private View gap(int n){View v=new View(this);v.setLayoutParams(new LinearLayout.LayoutParams(dp(n),1));return v;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    @Override protected void onPause(){if(backgroundVideo!=null&&backgroundVideo.isPlaying())backgroundVideo.pause();super.onPause();}
-    @Override protected void onResume(){super.onResume();if(backgroundVideo!=null&&backgroundVideo.getDuration()>0&&!backgroundVideo.isPlaying())backgroundVideo.start();}
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    @Override protected void onPause(){if(backgroundVideo!=null&&backgroundVideo.isPlaying())backgroundVideo.pause();if(steveView!=null)steveView.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();if(backgroundVideo!=null&&backgroundVideo.getDuration()>0&&!backgroundVideo.isPlaying())backgroundVideo.start();if(steveView!=null)steveView.onResume();}
 }
