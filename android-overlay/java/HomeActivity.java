@@ -76,6 +76,7 @@ public final class HomeActivity extends Activity {
         tools.addView(glassButton("PROFILE",this::showAccounts));tools.addView(gap(8));
         tools.addView(glassButton("CHANGE SKIN",this::chooseSkin));tools.addView(gap(8));
         tools.addView(glassButton("DISPLAY & SETTINGS",this::showSettings));
+        tools.addView(gap(8));tools.addView(glassButton("UPDATE CENTER",()->UpdateManager.check(this)));
         FrameLayout.LayoutParams toolsLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
         toolsLp.rightMargin=dp(22);toolsLp.topMargin=dp(18);root.addView(tools,toolsLp);
 
@@ -110,7 +111,8 @@ public final class HomeActivity extends Activity {
 
     private void playBackgroundVideo(){
         try {
-            File video=new File(getCacheDir(),"turbo_background.mp4");
+            File video=new File(getFilesDir(),"turbo_updates/assets/turbo_background.mp4");
+            if(!video.isFile()) video=new File(getCacheDir(),"turbo_background.mp4");
             if(!video.exists()) try(InputStream in=getAssets().open("turbo_background.mp4");FileOutputStream out=new FileOutputStream(video)){
                 byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);
             }
