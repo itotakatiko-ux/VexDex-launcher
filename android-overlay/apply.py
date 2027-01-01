@@ -63,6 +63,12 @@ dest = app / "src/main/java/com/lukagejak/horizon/HomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(java, dest)
 
+steve = root / "java/Steve3DView.java"
+steve_dest = app / "src/main/java/com/lukagejak/horizon/Steve3DView.java"
+if not steve.exists():
+    raise SystemExit("Missing Steve3DView.java")
+shutil.copy2(steve, steve_dest)
+
 clothing = root / "java/ClothingStoreActivity.java"
 clothing_dest = app / "src/main/java/com/lukagejak/horizon/ClothingStoreActivity.java"
 if not clothing.exists():
