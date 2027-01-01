@@ -47,7 +47,6 @@ public final class Steve3DView extends GLSurfaceView {
             program=GLES20.glCreateProgram();GLES20.glAttachShader(program,v);GLES20.glAttachShader(program,f);GLES20.glLinkProgram(program);
             posLoc=GLES20.glGetAttribLocation(program,"aPos");uvLoc=GLES20.glGetAttribLocation(program,"aUv");
             mvpLoc=GLES20.glGetUniformLocation(program,"uMvp");texLoc=GLES20.glGetUniformLocation(program,"uTex");
-            GLES20.glGenTextures(1,new int[]{0},0);
             texture=makeTexture();
             start=System.currentTimeMillis();
         }
