@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Apply the TURBO Launcher Classic branding to a clean PojavLauncher checkout."""
+"""Apply TURBO Launcher Classic branding to a clean PojavLauncher checkout."""
 from pathlib import Path
-import re, sys
+import sys
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "classic-source")
 app = root / "app_pojavlauncher"
@@ -16,7 +16,7 @@ if missing:
     raise SystemExit("Pojav source layout not found: " + ", ".join(missing))
 
 colors = app / "src/main/res/values/colors.xml"
-s = colors.read_text(encoding="utf-8")
+lines = colors.read_text(encoding="utf-8").splitlines()
 palette = {
     "minebutton_color": "#FFFF7A1A",
     "background_app": "#FF15110F",
@@ -28,27 +28,34 @@ palette = {
     "control_button_color": "#66FF9A52",
     "control_button_pressed_color": "#99FF7A1A",
 }
+seen = set()
+for i, line in enumerate(lines):
+    for name, value in palette.items():
+        marker = '<color name="' + name + '">'
+        if marker in line:
+            before, rest = line.split(marker, 1)
+            _, after = rest.split("</color>", 1)
+            lines[i] = before + marker + value + "</color>" + after
+            seen.add(name)
 for name, value in palette.items():
-    pattern = rf'(<color\\s+name="{re.escape(name)}">)[^<]*(</color>)'
-    s, n = re.subn(pattern, rf'\\g<1>{value}\\g<2>', s)
-    if n == 0:
-        s = s.replace("</resources>", f'    <color name="{name}">{value}</color>\\n</resources>')
-colors.write_text(s, encoding="utf-8")
+    if name not in seen:
+        lines.insert(-1, '    <color name="' + name + '">' + value + '</color>')
+colors.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 strings = app / "src/main/res/values/strings.xml"
 s = strings.read_text(encoding="utf-8")
-s = re.sub(r'(<string\\s+name="app_name">).*?(</string>)',
-           r'\\g<1>TURBO Launcher Classic</string>', s, count=1)
-s = re.sub(r'(<string\\s+name="app_short_name">).*?(</string>)',
-           r'\\g<1>TURBO Classic</string>', s, count=1)
+s = s.replace('<string name="app_name">PojavLauncher (Minecraft: Java Edition for Android)</string>',
+              '<string name="app_name">TURBO Launcher Classic</string>')
+s = s.replace('<string name="app_short_name">PojavLauncher</string>',
+              '<string name="app_short_name">TURBO Classic</string>')
 strings.write_text(s, encoding="utf-8")
 
 gradle = app / "build.gradle"
 s = gradle.read_text(encoding="utf-8")
-s, n = re.subn(r'applicationId\\s+"net\\.kdt\\.pojavlaunch"',
-               'applicationId "com.turbo.launcher.classic"', s, count=1)
-if n != 1:
+old = 'applicationId "net.kdt.pojavlaunch"'
+if old not in s:
     raise SystemExit("Could not safely change applicationId")
+s = s.replace(old, 'applicationId "com.turbo.launcher.classic"', 1)
 s = s.replace("'net.kdt.pojavlaunch.debug'", "'com.turbo.launcher.classic.debug'")
 s = s.replace("'net.kdt.pojavlaunch.scoped.gamefolder.debug'", "'com.turbo.launcher.classic.scoped.gamefolder.debug'")
 s = s.replace("'net.kdt.pojavlaunch.scoped.controlfolder.debug'", "'com.turbo.launcher.classic.scoped.controlfolder.debug'")
