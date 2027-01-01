@@ -1,20 +1,20 @@
 # TURBO Launcher release status
 
-## Native TURBO home screen
-- The app opens into the TURBO-branded native Android home screen.
-- The launcher UI uses TURBO branding and does not display the upstream runtime's name or logo.
-- The supplied TURBO rocket image is used as the Android app icon.
-- The supplied winter MP4 is copied into the app and played silently in a loop behind the controls.
-- Profile, skin, settings, PLAY, and version controls are present.
-- Guest/offline selection is saved locally. Ely.by sign-in is not integrated.
-- The skin editor imports and exports PNG files; applying the selected skin to the running Minecraft profile is not implemented.
+## Implemented in the launcher overlay
+- Native TURBO home screen with transparent glass-style panels.
+- Adjustable interface scale and glass panel opacity.
+- Supplied TURBO icon and silently looping winter video background.
+- Animated OpenGL ES 2.0 Minecraft-style 3D player preview on the right.
+- Standard 64x64 PNG skin import, stored privately in app storage and applied as the 3D preview texture.
+- Offline Guest profile and PLAY entry into the bundled game runtime.
+- TURBO user-facing app name and launcher icon.
 
 ## Still missing or not verified
-- Steve is not yet a 3D model.
-- Minecraft version installation and selection are not implemented.
-- Ely.by authentication and in-game skin application are not implemented.
-- No physical-device screenshot or gameplay test has been completed.
-- The latest CI build must pass before an APK can be offered as a test build.
+- Imported skin is currently applied to the 3D launcher preview, not yet injected into the in-game player profile.
+- Ely.by authentication is not integrated.
+- Minecraft version installation / selection is not implemented.
+- No physical-device screenshot, gameplay test, or performance test has been completed.
+- A successful current CI build is required before an APK can be called ready.
 
 ## Upstream and licensing
 The game runtime uses third-party Horizon Android components. Their technical identifiers and required license/attribution notices are retained where necessary, but the user-facing launcher identity is TURBO. Do not remove required third-party notices.
