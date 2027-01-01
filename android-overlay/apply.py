@@ -63,6 +63,12 @@ dest = app / "src/main/java/com/lukagejak/horizon/HomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(java, dest)
 
+update_manager = root / "java/UpdateManager.java"
+update_dest = app / "src/main/java/com/lukagejak/horizon/UpdateManager.java"
+if not update_manager.exists():
+    raise SystemExit("Missing UpdateManager.java")
+shutil.copy2(update_manager, update_dest)
+
 steve = root / "java/Steve3DView.java"
 steve_dest = app / "src/main/java/com/lukagejak/horizon/Steve3DView.java"
 if not steve.exists():
