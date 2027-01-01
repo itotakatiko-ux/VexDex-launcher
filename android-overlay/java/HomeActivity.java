@@ -16,7 +16,10 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
+import android.view.TextureView;
+import android.view.Surface;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
 import android.widget.SeekBar;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -30,7 +33,8 @@ public final class HomeActivity extends Activity {
     private SharedPreferences prefs;
     private String accountMode;
     private TextView accountLabel, skinStatus;
-    private VideoView backgroundVideo;
+    private TextureView backgroundVideo;
+    private MediaPlayer backgroundPlayer;
     private Steve3DView steveView;
     private FrameLayout root;
     private LinearLayout controlPanel;
@@ -52,7 +56,7 @@ public final class HomeActivity extends Activity {
         glassAlpha=prefs.getInt("glass_alpha",190);
 
         root=new FrameLayout(this); root.setBackgroundColor(NAVY);
-        backgroundVideo=new VideoView(this);
+        backgroundVideo=new TextureView(this);
         root.addView(backgroundVideo,new FrameLayout.LayoutParams(-1,-1));
         playBackgroundVideo();
         View tint=new View(this); tint.setBackgroundColor(0x330D1020);
@@ -111,16 +115,29 @@ public final class HomeActivity extends Activity {
     }
 
     private void playBackgroundVideo(){
-        try {
+        backgroundVideo.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture texture,int width,int height){prepareBackground(texture);}
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture texture,int width,int height){}
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture texture){return true;}
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture texture){}
+        });
+    }
+    private void prepareBackground(SurfaceTexture texture){
+        try{
             File video=new File(getFilesDir(),"turbo_updates/assets/turbo_background.mp4");
             if(!video.isFile()) video=new File(getCacheDir(),"turbo_background.mp4");
             if(!video.exists()) try(InputStream in=getAssets().open("turbo_background.mp4");FileOutputStream out=new FileOutputStream(video)){
                 byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);
             }
-            backgroundVideo.setVideoURI(Uri.fromFile(video));
-            backgroundVideo.setOnPreparedListener(mp->{mp.setVolume(0,0);mp.setLooping(true);backgroundVideo.start();});
-            backgroundVideo.setOnErrorListener((mp,w,e)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
-        } catch(Exception e){backgroundVideo.setBackgroundColor(NAVY);}
+            backgroundPlayer=new MediaPlayer();
+            backgroundPlayer.setDataSource(this,Uri.fromFile(video));
+            backgroundPlayer.setSurface(new Surface(texture));
+            backgroundPlayer.setVolume(0f,0f);
+            backgroundPlayer.setLooping(true);
+            backgroundPlayer.setOnPreparedListener(mp->mp.start());
+            backgroundPlayer.setOnErrorListener((mp,what,extra)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
+            backgroundPlayer.prepareAsync();
+        }catch(Exception e){backgroundVideo.setBackgroundColor(NAVY);}
     }
 
     private void chooseSkin(){
@@ -193,6 +210,7 @@ public final class HomeActivity extends Activity {
     private View gap(int n){View v=new View(this);v.setLayoutParams(new LinearLayout.LayoutParams(dp(n),1));return v;}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-    @Override protected void onPause(){if(backgroundVideo!=null&&backgroundVideo.isPlaying())backgroundVideo.pause();if(steveView!=null)steveView.onPause();super.onPause();}
-    @Override protected void onResume(){super.onResume();if(backgroundVideo!=null&&backgroundVideo.getDuration()>0&&!backgroundVideo.isPlaying())backgroundVideo.start();if(steveView!=null)steveView.onResume();}
+    @Override protected void onPause(){if(backgroundPlayer!=null&&backgroundPlayer.isPlaying())backgroundPlayer.pause();if(steveView!=null)steveView.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();if(backgroundPlayer!=null&&!backgroundPlayer.isPlaying())try{backgroundPlayer.start();}catch(IllegalStateException ignored){}if(steveView!=null)steveView.onResume();}
+    @Override protected void onDestroy(){if(backgroundPlayer!=null){backgroundPlayer.release();backgroundPlayer=null;}super.onDestroy();}
 }
