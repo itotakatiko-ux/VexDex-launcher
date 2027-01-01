@@ -20,8 +20,11 @@ public final class UpdateManager {
     private static final long MAX_PACKAGE = 100L * 1024L * 1024L;
     private UpdateManager() {}
 
-    public static void check(Activity activity) {
-        Toast.makeText(activity, "Checking TURBO updates…", Toast.LENGTH_SHORT).show();
+    public static void check(Activity activity) { checkInternal(activity, false); }
+    public static void checkOnLaunch(Activity activity) { checkInternal(activity, true); }
+
+    private static void checkInternal(Activity activity, boolean silent) {
+        if (!silent) Toast.makeText(activity, "Checking TURBO updates…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 JSONObject m = new JSONObject(readUrl(MANIFEST));
@@ -32,7 +35,7 @@ public final class UpdateManager {
                 int installed = activity.getSharedPreferences("turbo_launcher", 0).getInt("content_version", 0);
                 new Handler(Looper.getMainLooper()).post(() -> {
                     if (latest <= installed) {
-                        new AlertDialog.Builder(activity).setTitle("TURBO Update Center")
+                        if (!silent) new AlertDialog.Builder(activity).setTitle("TURBO Update Center")
                             .setMessage("You're up to date. Content version " + installed + ".")
                             .setPositiveButton("OK", null).show();
                     } else if (url.isEmpty() || hash.length() != 64) {
