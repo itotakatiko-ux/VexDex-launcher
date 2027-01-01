@@ -50,7 +50,7 @@ home = '''
         <activity
             android:name=".HomeActivity"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -82,13 +82,11 @@ if 'android:name=".ClothingStoreActivity"' not in manifest_text:
 '''
     manifest_text = manifest_text[:insert_at] + activity + manifest_text[insert_at:]
     manifest.write_text(manifest_text, encoding="utf-8")
-assets = root / "assets" / "snowy"
-if assets.exists():
-    shutil.copytree(assets, app / "src/main/assets/snowy", dirs_exist_ok=True)
+# The launcher home is a native Android Activity. Do not package or load the old HTML/WebView UI.
 icon = root / "assets" / "turbo_launcher.xml"
 if not icon.exists():
     raise SystemExit("Missing TURBO launcher vector icon.")
 icon_dest = app / "src/main/res/drawable/turbo_launcher.xml"
 icon_dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(icon, icon_dest)
-print("TURBO Android launcher entry point and vector icon installed.")
+print("TURBO native Android launcher home and app icon installed; no WebView assets are used.")
