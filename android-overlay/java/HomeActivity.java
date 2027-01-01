@@ -39,7 +39,7 @@ public final class HomeActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logo = new ImageView(this);
-        logo.setImageResource(com.lukagejak.horizon.R.mipmap.ic_launcher);
+        logo.setImageResource(com.lukagejak.horizon.R.drawable.turbo_launcher);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         header.addView(logo, new LinearLayout.LayoutParams(dp(74), dp(74)));
         LinearLayout brand = new LinearLayout(this);
