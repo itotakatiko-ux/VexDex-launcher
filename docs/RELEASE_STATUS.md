@@ -1,30 +1,19 @@
 # TURBO Launcher release status
 
-## Verified repository changes
-- Android app label and application ID are branded as TURBO Launcher.
-- The supplied TURBO logo is installed as the Android launcher icon by the overlay.
-- The home screen branding uses the TURBO logo and orange/navy visual identity.
-- GitHub Actions names the exported APK `TURBO-Launcher-Android-ARM64.apk`.
+## Native launcher work
+- Replaced the WebView home screen with a Java Android Activity. The launcher home no longer loads `file:///android_asset/snowy/index.html`.
+- Reworked the home screen into a landscape native layout: top-right profile/skin/settings controls, bottom-left PLAY and version display, glass-style panels, animated snowfall, and a native-drawn winter cabin/Steve scene.
+- Kept the existing HorizonActivity as the game runtime handoff.
+- The Guest/offline selection is saved locally. Ely.by sign-in is not integrated.
+- The skin editor remains a native Android screen and exports an edited PNG; it does not yet apply the skin to the Minecraft runtime/profile.
+- The current Android launcher icon is a vector recreation of the rocket mark. The exact full supplied poster image has not been packaged as a binary icon asset.
 
-## Not yet verified
-- The latest commit's Android build has not yet been confirmed successful.
-- The current video and poster assets still need to be added separately; the supplied image in this change is the launcher icon.
-- Guest/offline and Ely.by authentication remain UI-only until native Horizon authentication integration is implemented.
-- PNG skin selection currently previews the texture in the launcher only; in-game skin application is not implemented.
-- Minecraft version discovery/installation and device testing remain outstanding.
+## Still missing or not verified
+- The original user-provided winter background video is not currently packaged. The scene uses native Canvas drawing and animated snow instead of that video.
+- Steve is currently a native pixel-art 2D drawing, not a 3D model, and the scene is not yet the requested final art direction.
+- Minecraft version installation/selection is not implemented; the version display explicitly reports the Horizon default.
+- Ely.by authentication and in-game skin application are not implemented.
+- No device screenshot or real-device gameplay test has been completed.
+- Latest CI build must pass before an APK can be offered as a test build.
 
-Do not announce a public release until CI succeeds, installation and gameplay are tested, and account, skin, and version features are verified end to end.
-
-
-## Third-party feature additions reviewed and integrated
-
-- Added a native TURBO clothing editor activity adapted from the supplied archive.
-- The editor imports a standard 64x64 PNG skin, offers six free cosmetic overlays, and exports an edited PNG to Downloads/TURBO.
-- Added a Clothing Store entry point in the TURBO home screen and registered the activity through the Android overlay script.
-- The editor exports a file only. It does not silently change an online Minecraft profile or claim to apply a skin in-game.
-
-## Deferred from the supplied archive
-
-- Screen/game recording is not integrated yet. Its Kotlin implementation depends on Hyper Launcher-specific classes (SurfaceRecorderHook, HyperUtils, LauncherPreferences, resource IDs, and recording state) that are not part of the Horizon Android runtime. Copying it directly would break compilation. Its audio capture path also requests microphone permission even though it captures app playback; it needs a clean, independently tested integration.
-- The supplied background image is reviewed but has not yet been added as a packaged asset.
-- The supplied Hyper Launcher manifest and application class are not copied; they belong to a different app architecture and package namespace.
+Do not describe this as a complete public release until the missing assets/features are implemented and the APK is installed and tested on a physical device.
