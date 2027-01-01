@@ -1,4 +1,4 @@
-"""Apply TURBO Launcher identity and native home entry point to Horizon Android."""
+"""Apply TURBO Launcher identity and native Android home to the pinned game runtime."""
 from pathlib import Path
 import re
 import shutil
@@ -25,28 +25,24 @@ src = manifest.read_text(encoding="utf-8")
 app_start = src.index("<application")
 app_end = src.index(">", app_start)
 app_tag = src[app_start:app_end + 1]
-if 'android:icon=' in app_tag:
-    app_tag = re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/turbo_launcher"', app_tag)
-else:
-    app_tag = app_tag[:-1] + ' android:icon="@drawable/turbo_launcher">'
-if 'android:roundIcon=' in app_tag:
-    app_tag = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@drawable/turbo_launcher"', app_tag)
-else:
-    app_tag = app_tag[:-1] + ' android:roundIcon="@drawable/turbo_launcher">'
+for attr in ("icon", "roundIcon"):
+    if f'android:{attr}=' in app_tag:
+        app_tag = re.sub(rf'android:{attr}="[^"]+"', f'android:{attr}="@drawable/turbo_launcher"', app_tag)
+    else:
+        app_tag = app_tag[:-1] + f' android:{attr}="@drawable/turbo_launcher">'
 src = src[:app_start] + app_tag + src[app_end + 1:]
 
-if 'android:name=".HomeActivity"' in src:
-    raise SystemExit("HomeActivity already installed; refusing to patch twice.")
-m = re.search(r'<activity[^>]*android:name="\.HorizonActivity"[^>]*>.*?</activity>', src, re.S)
-if not m:
-    raise SystemExit("HorizonActivity declaration not found.")
-activity = m.group(0)
-launcher = re.compile(r'<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>', re.S)
-activity2, count = launcher.subn("", activity)
-if count != 1:
-    raise SystemExit(f"Expected one Horizon launcher filter, found {count}.")
-src = src[:m.start()] + activity2 + src[m.end():]
-home = '''
+if 'android:name=".HomeActivity"' not in src:
+    m = re.search(r'<activity[^>]*android:name="\.HorizonActivity"[^>]*>.*?</activity>', src, re.S)
+    if not m:
+        raise SystemExit("Game runtime activity declaration not found.")
+    activity = m.group(0)
+    launcher = re.compile(r'<intent-filter>\s*<action android:name="android.intent.action.MAIN"\s*/>\s*<category android:name="android.intent.category.LAUNCHER"\s*/>\s*</intent-filter>', re.S)
+    activity2, count = launcher.subn("", activity)
+    if count != 1:
+        raise SystemExit(f"Expected one runtime launcher filter, found {count}.")
+    src = src[:m.start()] + activity2 + src[m.end():]
+    home = '''
         <activity
             android:name=".HomeActivity"
             android:exported="true"
@@ -58,14 +54,15 @@ home = '''
             </intent-filter>
         </activity>
 '''
-provider_at = src.index("<provider")
-src = src[:provider_at] + home + src[provider_at:]
+    provider_at = src.index("<provider")
+    src = src[:provider_at] + home + src[provider_at:]
 manifest.write_text(src, encoding="utf-8")
 
 java = root / "java/HomeActivity.java"
 dest = app / "src/main/java/com/lukagejak/horizon/HomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(java, dest)
+
 clothing = root / "java/ClothingStoreActivity.java"
 clothing_dest = app / "src/main/java/com/lukagejak/horizon/ClothingStoreActivity.java"
 if not clothing.exists():
@@ -82,11 +79,19 @@ if 'android:name=".ClothingStoreActivity"' not in manifest_text:
 '''
     manifest_text = manifest_text[:insert_at] + activity + manifest_text[insert_at:]
     manifest.write_text(manifest_text, encoding="utf-8")
-# The launcher home is a native Android Activity. Do not package or load the old HTML/WebView UI.
-icon = root / "assets" / "turbo_launcher.xml"
+
+# Use the exact user-provided TURBO logo and winter video from the repository.
+icon = root / "assets" / "Main2x.png"
 if not icon.exists():
-    raise SystemExit("Missing TURBO launcher vector icon.")
-icon_dest = app / "src/main/res/drawable/turbo_launcher.xml"
+    raise SystemExit("Missing uploaded TURBO logo: android-overlay/assets/Main2x.png")
+icon_dest = app / "src/main/res/drawable-nodpi/turbo_launcher.png"
 icon_dest.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(icon, icon_dest)
-print("TURBO native Android launcher home and app icon installed; no WebView assets are used.")
+
+videos = list((root / "assets").glob("*.mp4"))
+if len(videos) != 1:
+    raise SystemExit(f"Expected exactly one uploaded MP4 background, found {len(videos)}.")
+assets_dest = app / "src/main/assets"
+assets_dest.mkdir(parents=True, exist_ok=True)
+shutil.copy2(videos[0], assets_dest / "turbo_background.mp4")
+print("TURBO branding, uploaded PNG icon, and silent looping winter video installed.")
