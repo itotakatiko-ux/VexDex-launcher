@@ -7,7 +7,6 @@ import android.view.MotionEvent;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.EGL14;
-import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
@@ -84,14 +83,14 @@ public final class Steve3DView extends TextureView implements TextureView.Surfac
                 int[] versions=new int[2];
                 if(display==EGL14.EGL_NO_DISPLAY||!EGL14.eglInitialize(display,versions,0,versions,1)) throw new RuntimeException("EGL initialize failed");
                 int[] attrs={EGL14.EGL_RED_SIZE,8,EGL14.EGL_GREEN_SIZE,8,EGL14.EGL_BLUE_SIZE,8,EGL14.EGL_ALPHA_SIZE,8,EGL14.EGL_DEPTH_SIZE,16,EGL14.EGL_RENDERABLE_TYPE,4,EGL14.EGL_NONE};
-                EGLConfig[] configs=new EGLConfig[1]; int[] count=new int[1];
+                android.opengl.EGLConfig[] configs=new android.opengl.EGLConfig[1]; int[] count=new int[1];
                 if(!EGL14.eglChooseConfig(display,attrs,0,configs,0,1,count,0)||count[0]==0) throw new RuntimeException("No translucent EGL config");
                 int[] ctxAttrs={EGL14.EGL_CONTEXT_CLIENT_VERSION,2,EGL14.EGL_NONE};
                 context=EGL14.eglCreateContext(display,configs[0],EGL14.EGL_NO_CONTEXT,ctxAttrs,0);
                 int[] winAttrs={EGL14.EGL_NONE};
                 surface=EGL14.eglCreateWindowSurface(display,configs[0],texture,winAttrs,0);
                 if(context==EGL14.EGL_NO_CONTEXT||surface==EGL14.EGL_NO_SURFACE||!EGL14.eglMakeCurrent(display,surface,surface,context)) throw new RuntimeException("EGL surface creation failed");
-                renderer.onSurfaceCreated(null,configs[0]);
+                renderer.onSurfaceCreated(null,null);
                 renderer.onSurfaceChanged(null,Math.max(1,width),Math.max(1,height));
                 while(running) {
                     if(width>0&&height>0) {
@@ -113,7 +112,7 @@ public final class Steve3DView extends TextureView implements TextureView.Surfac
         }
     }
 
-    private static final class PlayerRenderer implements Renderer {
+    private static final class PlayerRenderer implements GLSurfaceView.Renderer {
         private static final String VS="attribute vec3 aPos;attribute vec2 aUv;uniform mat4 uMvp;varying vec2 vUv;void main(){gl_Position=uMvp*vec4(aPos,1.0);vUv=aUv;}";
         private static final String FS="precision mediump float;uniform sampler2D uTex;varying vec2 vUv;void main(){gl_FragColor=texture2D(uTex,vUv);}";
         private int program,texture;
