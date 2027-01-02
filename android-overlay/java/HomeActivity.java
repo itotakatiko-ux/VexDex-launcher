@@ -72,7 +72,7 @@ public final class HomeActivity extends Activity {
         File skinFile=new File(getFilesDir(),"turbo_skin.png");
         try {
             steveView=new Steve3DView(this);
-            steveView.setZOrderMediaOverlay(true);
+            // Steve3DView is a regular View; it does not expose SurfaceView Z-order controls.
             FrameLayout.LayoutParams steveLp=new FrameLayout.LayoutParams(dp(245),dp(330),Gravity.CENTER);
             steveLp.leftMargin=dp(100); root.addView(steveView,steveLp);
             if(skinFile.exists()) steveView.setSkinPath(skinFile.getAbsolutePath());
