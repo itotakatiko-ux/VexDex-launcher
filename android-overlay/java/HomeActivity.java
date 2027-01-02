@@ -35,6 +35,7 @@ public final class HomeActivity extends Activity {
     private TextView accountLabel, skinStatus;
     private TextureView backgroundVideo;
     private MediaPlayer backgroundPlayer;
+    private Surface backgroundSurface;
     private Steve3DView steveView;
     private FrameLayout root;
     private LinearLayout controlPanel;
@@ -62,12 +63,22 @@ public final class HomeActivity extends Activity {
         View tint=new View(this); tint.setBackgroundColor(0x330D1020);
         root.addView(tint,new FrameLayout.LayoutParams(-1,-1));
 
-        steveView=new Steve3DView(this);
-        steveView.setZOrderMediaOverlay(true);
-        FrameLayout.LayoutParams steveLp=new FrameLayout.LayoutParams(dp(330),dp(430),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        steveLp.rightMargin=dp(22); root.addView(steveView,steveLp);
         File skinFile=new File(getFilesDir(),"turbo_skin.png");
-        if(skinFile.exists()) steveView.setSkinPath(skinFile.getAbsolutePath());
+        try {
+            steveView=new Steve3DView(this);
+            steveView.setZOrderMediaOverlay(true);
+            FrameLayout.LayoutParams steveLp=new FrameLayout.LayoutParams(dp(330),dp(430),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            steveLp.rightMargin=dp(22); root.addView(steveView,steveLp);
+            if(skinFile.exists()) steveView.setSkinPath(skinFile.getAbsolutePath());
+        } catch (Throwable graphicsError) {
+            steveView=null;
+            TextView fallback=txt("TURBO",22,Color.WHITE,true);
+            fallback.setGravity(Gravity.CENTER);
+            FrameLayout.LayoutParams fallbackLp=new FrameLayout.LayoutParams(dp(220),dp(120),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            fallbackLp.rightMargin=dp(22);
+            root.addView(fallback,fallbackLp);
+            android.util.Log.e("TURBO","3D preview unavailable; keeping launcher usable",graphicsError);
+        }
 
         LinearLayout brand=new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
@@ -118,7 +129,10 @@ public final class HomeActivity extends Activity {
         backgroundVideo.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
             @Override public void onSurfaceTextureAvailable(SurfaceTexture texture,int width,int height){prepareBackground(texture);}
             @Override public void onSurfaceTextureSizeChanged(SurfaceTexture texture,int width,int height){}
-            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture texture){return true;}
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture texture){
+                releaseBackground();
+                return true;
+            }
             @Override public void onSurfaceTextureUpdated(SurfaceTexture texture){}
         });
     }
@@ -126,18 +140,27 @@ public final class HomeActivity extends Activity {
         try{
             File video=new File(getFilesDir(),"turbo_updates/assets/turbo_background.mp4");
             if(!video.isFile()) video=new File(getCacheDir(),"turbo_background.mp4");
+            File parent=video.getParentFile();
+            if(parent!=null&&!parent.exists()&&!parent.mkdirs()) throw new java.io.IOException("Cannot create video cache folder");
             if(!video.exists()) try(InputStream in=getAssets().open("turbo_background.mp4");FileOutputStream out=new FileOutputStream(video)){
                 byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);
             }
+            releaseBackground();
             backgroundPlayer=new MediaPlayer();
+            backgroundSurface=new Surface(texture);
             backgroundPlayer.setDataSource(this,Uri.fromFile(video));
-            backgroundPlayer.setSurface(new Surface(texture));
+            backgroundPlayer.setSurface(backgroundSurface);
             backgroundPlayer.setVolume(0f,0f);
             backgroundPlayer.setLooping(true);
             backgroundPlayer.setOnPreparedListener(mp->mp.start());
             backgroundPlayer.setOnErrorListener((mp,what,extra)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
             backgroundPlayer.prepareAsync();
         }catch(Exception e){backgroundVideo.setBackgroundColor(NAVY);}
+    }
+
+    private void releaseBackground(){
+        if(backgroundPlayer!=null){try{backgroundPlayer.setSurface(null);}catch(Exception ignored){}backgroundPlayer.release();backgroundPlayer=null;}
+        if(backgroundSurface!=null){backgroundSurface.release();backgroundSurface=null;}
     }
 
     private void chooseSkin(){
@@ -212,5 +235,5 @@ public final class HomeActivity extends Activity {
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     @Override protected void onPause(){if(backgroundPlayer!=null&&backgroundPlayer.isPlaying())backgroundPlayer.pause();if(steveView!=null)steveView.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(backgroundPlayer!=null&&!backgroundPlayer.isPlaying())try{backgroundPlayer.start();}catch(IllegalStateException ignored){}if(steveView!=null)steveView.onResume();}
-    @Override protected void onDestroy(){if(backgroundPlayer!=null){backgroundPlayer.release();backgroundPlayer=null;}super.onDestroy();}
+    @Override protected void onDestroy(){releaseBackground();super.onDestroy();}
 }
