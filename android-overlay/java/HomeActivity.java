@@ -60,6 +60,7 @@ public final class HomeActivity extends Activity {
             :(prefs.getBoolean("ownership_verified",false)?prefs.getString("account_mode","Microsoft account"):"No account selected");
         uiScale=prefs.getFloat("ui_scale",1f);
         glassAlpha=prefs.getInt("glass_alpha",190);
+        syncGuestIdentity(prefs.getBoolean("guest_active",false));
 
         root=new FrameLayout(this); root.setBackgroundColor(NAVY);
         backgroundVideo=new TextureView(this);
