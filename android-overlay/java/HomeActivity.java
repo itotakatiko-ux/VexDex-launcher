@@ -238,6 +238,7 @@ public final class HomeActivity extends Activity {
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Remove",(x,y)->{
                     prefs.edit().remove("guest_name").putBoolean("guest_active",false).apply();
+                    syncGuestIdentity(false);
                     refreshAccountUi();
                 }).show()).show();
     }
@@ -262,6 +263,7 @@ public final class HomeActivity extends Activity {
                     return;
                 }
                 prefs.edit().putString("guest_name",value).putBoolean("guest_active",true).apply();
+                syncGuestIdentity(true);
                 refreshAccountUi();
                 toast("Guest profile saved: "+value);
             }).show();
@@ -269,7 +271,32 @@ public final class HomeActivity extends Activity {
 
     private void selectGuest(boolean active){
         prefs.edit().putBoolean("guest_active",active).apply();
+        syncGuestIdentity(active);
         refreshAccountUi();
+    }
+
+    private void syncGuestIdentity(boolean active){
+        File data=new File(getFilesDir(),"launcher");
+        File identity=new File(data,"turbo_guest_name.txt");
+        try{
+            if(!active){
+                if(identity.exists()&&!identity.delete())throw new java.io.IOException("Cannot clear Guest identity");
+                return;
+            }
+            String name=prefs.getString("guest_name","");
+            if(!name.matches("[A-Za-z0-9_]{3,16}"))throw new java.io.IOException("Invalid Guest name");
+            if(!data.isDirectory()&&!data.mkdirs())throw new java.io.IOException("Cannot create launcher data directory");
+            File temp=new File(data,"turbo_guest_name.txt.tmp");
+            try(FileOutputStream out=new FileOutputStream(temp)){
+                out.write(("name:"+name+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            if(identity.exists()&&!identity.delete())throw new java.io.IOException("Cannot replace Guest identity");
+            if(!temp.renameTo(identity))throw new java.io.IOException("Cannot activate Guest identity");
+        }catch(Exception error){
+            android.util.Log.e("TURBO","Could not sync Guest player identity",error);
+            toast("Guest identity could not be saved.");
+        }
     }
 
     private void refreshAccountUi(){
