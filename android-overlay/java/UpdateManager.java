@@ -50,7 +50,7 @@ public final class UpdateManager {
                             .show();
                     }
                 });
-            } catch (Exception e) { show(activity, "Could not check for updates: " + safe(e)); }
+            } catch (Exception e) { if (!silent) show(activity, "Could not check for updates: " + safe(e)); }
         }, "turbo-update-check").start();
     }
 
@@ -62,10 +62,28 @@ public final class UpdateManager {
                 download(url, temp);
                 String actual = sha256(temp);
                 if (!actual.equals(expectedHash)) throw new IOException("Package integrity check failed.");
-                File target = new File(a.getFilesDir(), "turbo_updates/assets");
-                if (!target.exists() && !target.mkdirs()) throw new IOException("Cannot create update folder.");
-                extractAssetsOnly(temp, target);
-                a.getSharedPreferences("turbo_launcher", 0).edit().putInt("content_version", version).apply();
+                File parent = new File(a.getFilesDir(), "turbo_updates");
+                if (!parent.exists() && !parent.mkdirs()) throw new IOException("Cannot create update folder.");
+                File staging = new File(parent, "assets-staging-" + version);
+                File target = new File(parent, "assets");
+                File backup = new File(parent, "assets-backup");
+                deleteTree(staging);
+                if (!staging.mkdirs()) throw new IOException("Cannot create staging folder.");
+                try {
+                    extractAssetsOnly(temp, staging);
+                    deleteTree(backup);
+                    if (target.exists() && !target.renameTo(backup)) throw new IOException("Cannot stage current assets.");
+                    if (!staging.renameTo(target)) {
+                        if (backup.exists()) backup.renameTo(target);
+                        throw new IOException("Cannot activate downloaded assets.");
+                    }
+                    deleteTree(backup);
+                    a.getSharedPreferences("turbo_launcher", 0).edit().putInt("content_version", version).apply();
+                } catch (Exception failure) {
+                    deleteTree(staging);
+                    if (!target.exists() && backup.exists()) backup.renameTo(target);
+                    throw failure;
+                }
                 show(a, "TURBO content updated to version " + version + ". Restart the launcher to load all updated assets.");
             } catch (Exception e) { show(a, "Update failed: " + safe(e)); }
             finally { if (temp.exists()) temp.delete(); }
@@ -117,6 +135,16 @@ public final class UpdateManager {
             }
         }
     }
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) { File[] children=file.listFiles(); if(children!=null) for(File child:children) deleteTree(child); }
+        if (!file.delete()) file.deleteOnExit();
+    }
     private static String safe(Exception e) { String m = e.getMessage(); return m == null ? e.getClass().getSimpleName() : m; }
-    private static void show(Activity a, String message) { new Handler(Looper.getMainLooper()).post(() -> new AlertDialog.Builder(a).setTitle("TURBO Update Center").setMessage(message).setPositiveButton("OK", null).show()); }
+    private static void show(Activity a, String message) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (a == null || a.isFinishing() || a.isDestroyed()) return;
+            new AlertDialog.Builder(a).setTitle("TURBO Update Center").setMessage(message).setPositiveButton("OK", null).show();
+        });
+    }
 }
