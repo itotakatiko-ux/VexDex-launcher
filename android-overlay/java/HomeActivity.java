@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.text.InputFilter;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -32,7 +34,7 @@ public final class HomeActivity extends Activity {
     private static final int NAVY=Color.rgb(13,16,32), ORANGE=Color.rgb(255,122,26), CYAN=Color.rgb(31,200,255);
     private SharedPreferences prefs;
     private String accountMode;
-    private TextView accountLabel, skinStatus;
+    private TextView accountLabel, skinStatus, guestStatus;
     private TextureView backgroundVideo;
     private MediaPlayer backgroundPlayer;
     private Surface backgroundSurface;
@@ -53,7 +55,9 @@ public final class HomeActivity extends Activity {
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
             View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         prefs=getSharedPreferences("turbo_launcher",MODE_PRIVATE);
-        accountMode=prefs.getBoolean("ownership_verified",false)?prefs.getString("account_mode","Microsoft account"):"Sign-in required";
+        accountMode=prefs.getBoolean("guest_active",false)
+            ?"Guest • "+prefs.getString("guest_name","Player")
+            :(prefs.getBoolean("ownership_verified",false)?prefs.getString("account_mode","Microsoft account"):"No account selected");
         uiScale=prefs.getFloat("ui_scale",1f);
         glassAlpha=prefs.getInt("glass_alpha",190);
 
@@ -104,15 +108,19 @@ public final class HomeActivity extends Activity {
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         Button play=actionButton("▶  PLAY");
         play.setOnClickListener(v->{
-            if(!prefs.getBoolean("ownership_verified",false)){
-                new AlertDialog.Builder(this).setTitle("Microsoft account required")
-                    .setMessage("Game launch is locked until Minecraft ownership is verified through the official Microsoft sign-in flow. This build does not yet contain the registered sign-in client.")
-                    .setPositiveButton("OK",null).show(); return;
+            boolean guestActive=prefs.getBoolean("guest_active",false);
+            if(!guestActive&&!prefs.getBoolean("ownership_verified",false)){
+                new AlertDialog.Builder(this).setTitle("Choose a player profile")
+                    .setMessage("Create or select a Guest profile from PROFILE to continue, or sign in with an eligible Microsoft account.")
+                    .setPositiveButton("PROFILE",(d,w)->showAccounts()).setNegativeButton("Cancel",null).show(); return;
             }
-            startActivity(new Intent(this,HorizonActivity.class));
+            Intent launch=new Intent(this,HorizonActivity.class);
+            if(guestActive) launch.putExtra("turbo_guest_name",prefs.getString("guest_name","Player"));
+            startActivity(launch);
         });
         actions.addView(play,new LinearLayout.LayoutParams(dp(174),dp(52)));
-        TextView guest=txt(prefs.getBoolean("ownership_verified",false)?"OWNERSHIP VERIFIED":"ACCOUNT NOT VERIFIED",10,CYAN,true);
+        guestStatus=txt(prefs.getBoolean("guest_active",false)?"GUEST PROFILE ACTIVE":(prefs.getBoolean("ownership_verified",false)?"OWNERSHIP VERIFIED":"NO PROFILE SELECTED"),10,CYAN,true);
+        TextView guest=guestStatus;
         guest.setPadding(dp(12),0,0,0);actions.addView(guest);
         controlPanel.addView(actions);
         FrameLayout.LayoutParams panelLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);
@@ -211,9 +219,66 @@ public final class HomeActivity extends Activity {
     }
 
     private void showAccounts(){
+        boolean exists=prefs.contains("guest_name");
+        if(!exists){
+            new AlertDialog.Builder(this).setTitle("Player profile")
+                .setMessage("Create a local Guest profile. It is saved on this device and does not require sign-in.")
+                .setPositiveButton("Create Guest",(d,w)->editGuestName(""))
+                .setNegativeButton("Cancel",null).show();
+            return;
+        }
+        String name=prefs.getString("guest_name","Player");
         new AlertDialog.Builder(this).setTitle("Player profile")
-            .setMessage("Microsoft sign-in is not configured in this build. Offline Guest is locked until ownership has been verified once. No account has been marked as verified.")
-            .setPositiveButton("OK",null).show();
+            .setMessage("Guest: "+name+"\\n"+(prefs.getBoolean("guest_active",false)?"Currently selected":"Saved on this device"))
+            .setPositiveButton(prefs.getBoolean("guest_active",false)?"Selected":"Use Guest",(d,w)->selectGuest(true))
+            .setNeutralButton("Edit name",(d,w)->editGuestName(name))
+            .setNegativeButton("Remove",(d,w)->new AlertDialog.Builder(this)
+                .setTitle("Remove Guest profile?")
+                .setMessage("The saved local Guest profile will be removed.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Remove",(x,y)->{
+                    prefs.edit().remove("guest_name").putBoolean("guest_active",false).apply();
+                    refreshAccountUi();
+                }).show()).show();
+    }
+
+    private void editGuestName(String current){
+        EditText name=new EditText(this);
+        name.setSingleLine(true);
+        name.setText(current);
+        name.setHint("3–16 letters, numbers or _");
+        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(16)});
+        name.setSelection(name.length());
+        LinearLayout wrap=new LinearLayout(this);
+        wrap.setPadding(dp(22),dp(8),dp(22),0);
+        wrap.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        new AlertDialog.Builder(this).setTitle(current.isEmpty()?"Create Guest":"Edit Guest name")
+            .setView(wrap)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Save",(d,w)->{
+                String value=name.getText().toString().trim();
+                if(!value.matches("[A-Za-z0-9_]{3,16}")){
+                    toast("Use 3–16 English letters, numbers or underscores.");
+                    return;
+                }
+                prefs.edit().putString("guest_name",value).putBoolean("guest_active",true).apply();
+                refreshAccountUi();
+                toast("Guest profile saved: "+value);
+            }).show();
+    }
+
+    private void selectGuest(boolean active){
+        prefs.edit().putBoolean("guest_active",active).apply();
+        refreshAccountUi();
+    }
+
+    private void refreshAccountUi(){
+        boolean active=prefs.getBoolean("guest_active",false);
+        String label=active?"Guest • "+prefs.getString("guest_name","Player")
+            :(prefs.getBoolean("ownership_verified",false)?prefs.getString("account_mode","Microsoft account"):"No account selected");
+        accountMode=label;
+        if(accountLabel!=null) accountLabel.setText(label);
+        if(guestStatus!=null) guestStatus.setText(active?"GUEST PROFILE ACTIVE":(prefs.getBoolean("ownership_verified",false)?"OWNERSHIP VERIFIED":"NO PROFILE SELECTED"));
     }
 
     private void showSettings(){
