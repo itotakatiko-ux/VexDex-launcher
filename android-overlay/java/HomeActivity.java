@@ -73,15 +73,15 @@ public final class HomeActivity extends Activity {
         try {
             steveView=new Steve3DView(this);
             steveView.setZOrderMediaOverlay(true);
-            FrameLayout.LayoutParams steveLp=new FrameLayout.LayoutParams(dp(330),dp(430),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-            steveLp.rightMargin=dp(22); root.addView(steveView,steveLp);
+            FrameLayout.LayoutParams steveLp=new FrameLayout.LayoutParams(dp(245),dp(330),Gravity.CENTER);
+            steveLp.leftMargin=dp(100); root.addView(steveView,steveLp);
             if(skinFile.exists()) steveView.setSkinPath(skinFile.getAbsolutePath());
         } catch (Throwable graphicsError) {
             steveView=null;
             TextView fallback=txt("TURBO",22,Color.WHITE,true);
             fallback.setGravity(Gravity.CENTER);
-            FrameLayout.LayoutParams fallbackLp=new FrameLayout.LayoutParams(dp(220),dp(120),Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-            fallbackLp.rightMargin=dp(22);
+            FrameLayout.LayoutParams fallbackLp=new FrameLayout.LayoutParams(dp(180),dp(100),Gravity.CENTER);
+            fallbackLp.leftMargin=dp(100);
             root.addView(fallback,fallbackLp);
             android.util.Log.e("TURBO","3D preview unavailable; keeping launcher usable",graphicsError);
         }
@@ -91,16 +91,41 @@ public final class HomeActivity extends Activity {
         TextView title=txt("TURBO",30,Color.WHITE,true);title.setLetterSpacing(.12f);brand.addView(title);
         TextView sub=txt("MINECRAFT JAVA LAUNCHER",10,ORANGE,true);sub.setLetterSpacing(.2f);brand.addView(sub);
         FrameLayout.LayoutParams brandLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);
-        brandLp.leftMargin=dp(26);brandLp.topMargin=dp(18);root.addView(brand,brandLp);
+        brandLp.leftMargin=dp(250);brandLp.topMargin=dp(18);root.addView(brand,brandLp);
 
         LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER_VERTICAL);
-        tools.addView(glassButton("PROFILE",this::showAccounts));tools.addView(gap(8));
-        tools.addView(glassButton("CHANGE SKIN",this::chooseSkin));tools.addView(gap(8));
-        tools.addView(glassButton("DISPLAY & SETTINGS",this::showSettings));
-        tools.addView(gap(8));tools.addView(glassButton("UPDATE CENTER",()->UpdateManager.check(this)));
+        tools.addView(glassButton("ACCOUNTS  ▾",this::showAccounts));tools.addView(gap(8));
+        tools.addView(glassButton("SKINS",this::chooseSkin));tools.addView(gap(8));
+        tools.addView(glassButton("UPDATES",()->UpdateManager.check(this)));
         FrameLayout.LayoutParams toolsLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
-        toolsLp.rightMargin=dp(22);toolsLp.topMargin=dp(18);root.addView(tools,toolsLp);
+        toolsLp.rightMargin=dp(20);toolsLp.topMargin=dp(16);root.addView(tools,toolsLp);
 
+        LinearLayout settingsPanel=new LinearLayout(this);
+        settingsPanel.setOrientation(LinearLayout.VERTICAL);
+        settingsPanel.setPadding(dp(13),dp(13),dp(13),dp(13));
+        settingsPanel.setBackground(glassBackground());glassViews.add(settingsPanel);
+        TextView settingsHead=txt("LAUNCHER CONTROL",12,ORANGE,true);
+        settingsHead.setLetterSpacing(.08f);settingsPanel.addView(settingsHead);
+        TextView settingsSub=txt("SETTINGS & TOOLS",9,0xFFB8C5DA,true);
+        settingsSub.setPadding(0,dp(3),0,dp(10));settingsPanel.addView(settingsSub);
+        android.widget.ScrollView settingsScroll=new android.widget.ScrollView(this);
+        LinearLayout settingsItems=new LinearLayout(this);settingsItems.setOrientation(LinearLayout.VERTICAL);
+        settingsItems.addView(settingsSection("INTERFACE"));
+        settingsItems.addView(settingsItem("Interface scale",()->editScale()));
+        settingsItems.addView(settingsItem("Panel transparency",()->editTransparency()));
+        settingsItems.addView(settingsItem("Reset interface",()->{uiScale=1f;glassAlpha=190;prefs.edit().putFloat("ui_scale",uiScale).putInt("glass_alpha",glassAlpha).apply();applyDisplaySettings();toast("Interface settings restored.");}));
+        settingsItems.addView(settingsSection("PLAYER"));
+        settingsItems.addView(settingsItem("Accounts & profiles",this::showAccounts));
+        settingsItems.addView(settingsItem("Import Minecraft skin",this::chooseSkin));
+        settingsItems.addView(settingsSection("GAME"));
+        settingsItems.addView(settingsItem("Minecraft version 26.3",()->toast("Selected game version: Minecraft Java 26.3")));
+        settingsItems.addView(settingsItem("Check for updates",()->UpdateManager.check(this)));
+        settingsItems.addView(settingsSection("ABOUT"));
+        settingsItems.addView(settingsItem("About TURBO",()->new AlertDialog.Builder(this).setTitle("TURBO Launcher").setMessage("Minecraft Java launcher powered by Horizon.").setPositiveButton("OK",null).show()));
+        settingsScroll.addView(settingsItems);
+        settingsPanel.addView(settingsScroll,new LinearLayout.LayoutParams(-1,0,1f));
+        FrameLayout.LayoutParams settingsLp=new FrameLayout.LayoutParams(dp(218),-1,Gravity.LEFT|Gravity.TOP);
+        settingsLp.leftMargin=dp(16);settingsLp.topMargin=dp(78);settingsLp.bottomMargin=dp(16);root.addView(settingsPanel,settingsLp);
         controlPanel=new LinearLayout(this);controlPanel.setOrientation(LinearLayout.VERTICAL);
         controlPanel.setPadding(dp(16),dp(13),dp(16),dp(13));controlPanel.setBackground(glassBackground());glassViews.add(controlPanel);
         TextView versionTitle=txt("GAME VERSION",9,CYAN,true);controlPanel.addView(versionTitle);
@@ -125,15 +150,15 @@ public final class HomeActivity extends Activity {
         guest.setPadding(dp(12),0,0,0);actions.addView(guest);
         controlPanel.addView(actions);
         FrameLayout.LayoutParams panelLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);
-        panelLp.leftMargin=dp(24);panelLp.bottomMargin=dp(22);root.addView(controlPanel,panelLp);
+        panelLp.leftMargin=dp(248);panelLp.bottomMargin=dp(22);root.addView(controlPanel,panelLp);
 
         LinearLayout profile=new LinearLayout(this);profile.setOrientation(LinearLayout.VERTICAL);
         profile.setPadding(dp(12),dp(8),dp(12),dp(8));profile.setBackground(glassBackground());glassViews.add(profile);
         accountLabel=txt(accountMode,11,Color.WHITE,true);profile.addView(accountLabel);
         skinStatus=txt(skinFile.exists()?"CUSTOM SKIN LOADED":"DEFAULT STEVE SKIN",9,CYAN,true);
         skinStatus.setPadding(0,dp(4),0,0);profile.addView(skinStatus);
-        FrameLayout.LayoutParams profileLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
-        profileLp.rightMargin=dp(24);profileLp.bottomMargin=dp(24);root.addView(profile,profileLp);
+        FrameLayout.LayoutParams profileLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT);
+        profileLp.rightMargin=dp(20);profileLp.topMargin=dp(68);root.addView(profile,profileLp);
         setContentView(root);
         applyDisplaySettings();
         UpdateManager.checkOnLaunch(this);
@@ -309,6 +334,16 @@ public final class HomeActivity extends Activity {
         if(guestStatus!=null) guestStatus.setText(active?"GUEST PROFILE ACTIVE":(prefs.getBoolean("ownership_verified",false)?"OWNERSHIP VERIFIED":"NO PROFILE SELECTED"));
     }
 
+    private TextView settingsSection(String label){
+        TextView t=txt(label,9,CYAN,true);t.setLetterSpacing(.12f);
+        t.setPadding(dp(4),dp(13),0,dp(5));return t;
+    }
+    private TextView settingsItem(String label,Runnable action){
+        TextView t=txt(label,11,Color.WHITE,true);t.setPadding(dp(10),dp(11),dp(7),dp(11));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(0x332A3852);bg.setCornerRadius(dp(9));bg.setStroke(dp(1),0x447E9ABD);
+        t.setBackground(bg);t.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(5);t.setLayoutParams(lp);return t;
+    }
     private void showSettings(){
         String[] items={"Display scale: "+(int)(uiScale*100)+"%","Glass transparency: "+(int)(glassAlpha*100/255)+"%","Restore default display settings"};
         new AlertDialog.Builder(this).setTitle("TURBO display & settings").setItems(items,(d,which)->{
