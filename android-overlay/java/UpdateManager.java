@@ -34,6 +34,7 @@ public final class UpdateManager {
                 String hash = m.optString("sha256", "").trim().toLowerCase(Locale.ROOT);
                 int installed = activity.getSharedPreferences("turbo_launcher", 0).getInt("content_version", 0);
                 new Handler(Looper.getMainLooper()).post(() -> {
+                    if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
                     if (latest <= installed) {
                         if (!silent) new AlertDialog.Builder(activity).setTitle("TURBO Update Center")
                             .setMessage("You're up to date. Content version " + installed + ".")
