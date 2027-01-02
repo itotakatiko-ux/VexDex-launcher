@@ -75,22 +75,13 @@ if not steve.exists():
     raise SystemExit("Missing Steve3DView.java")
 shutil.copy2(steve, steve_dest)
 
-clothing = root / "java/ClothingStoreActivity.java"
+# Remove the previously shipped but unreachable clothing editor.
 clothing_dest = app / "src/main/java/com/lukagejak/horizon/ClothingStoreActivity.java"
-if not clothing.exists():
-    raise SystemExit("Missing ClothingStoreActivity.java")
-shutil.copy2(clothing, clothing_dest)
+if clothing_dest.exists():
+    clothing_dest.unlink()
 manifest_text = manifest.read_text(encoding="utf-8")
-if 'android:name=".ClothingStoreActivity"' not in manifest_text:
-    insert_at = manifest_text.index("<provider")
-    activity = '''
-        <activity
-            android:name=".ClothingStoreActivity"
-            android:exported="false"
-            android:screenOrientation="sensorPortrait" />
-'''
-    manifest_text = manifest_text[:insert_at] + activity + manifest_text[insert_at:]
-    manifest.write_text(manifest_text, encoding="utf-8")
+manifest_text = re.sub(r'\s*<activity\s+android:name="\.ClothingStoreActivity".*?</activity>\s*', '\n', manifest_text, flags=re.S)
+manifest.write_text(manifest_text, encoding="utf-8")
 
 # Use the exact user-provided TURBO logo and winter video from the repository.
 icon = root / "assets" / "Main2x.png"
