@@ -195,7 +195,10 @@ public final class HomeActivity extends Activity {
         try(InputStream in=getContentResolver().openInputStream(data.getData())){
             android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
             bounds.inJustDecodeBounds=true;
-            android.graphics.BitmapFactory.decodeStream(getContentResolver().openInputStream(data.getData()),null,bounds);
+            try(InputStream boundsStream=getContentResolver().openInputStream(data.getData())){
+                if(boundsStream==null) throw new java.io.IOException("Cannot open selected skin.");
+                android.graphics.BitmapFactory.decodeStream(boundsStream,null,bounds);
+            }
             if(bounds.outWidth!=64||(bounds.outHeight!=64&&bounds.outHeight!=32)){toast("Choose a 64×64 or legacy 64×32 Minecraft PNG skin.");return;}
             android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(in);
             if(bmp==null){toast("The selected PNG could not be decoded.");return;}
