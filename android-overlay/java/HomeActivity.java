@@ -44,6 +44,7 @@ public final class HomeActivity extends Activity {
     private final List<View> glassViews=new ArrayList<>();
 
     @Override protected void onCreate(Bundle state) {
+        setTheme(android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -52,7 +53,7 @@ public final class HomeActivity extends Activity {
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|
             View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         prefs=getSharedPreferences("turbo_launcher",MODE_PRIVATE);
-        accountMode=prefs.getString("account_mode","Guest (offline)");
+        accountMode=prefs.getBoolean("ownership_verified",false)?prefs.getString("account_mode","Microsoft account"):"Sign-in required";
         uiScale=prefs.getFloat("ui_scale",1f);
         glassAlpha=prefs.getInt("glass_alpha",190);
 
@@ -98,16 +99,20 @@ public final class HomeActivity extends Activity {
         controlPanel=new LinearLayout(this);controlPanel.setOrientation(LinearLayout.VERTICAL);
         controlPanel.setPadding(dp(16),dp(13),dp(16),dp(13));controlPanel.setBackground(glassBackground());glassViews.add(controlPanel);
         TextView versionTitle=txt("GAME VERSION",9,CYAN,true);controlPanel.addView(versionTitle);
-        TextView version=txt("Minecraft Java • Runtime default",12,Color.WHITE,true);
+        TextView version=txt("Minecraft Java • 26.3",12,Color.WHITE,true);
         version.setPadding(0,dp(4),0,dp(8));controlPanel.addView(version);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         Button play=actionButton("▶  PLAY");
         play.setOnClickListener(v->{
-            if(!"Guest (offline)".equals(accountMode)){Toast.makeText(this,"Select Guest to play offline.",Toast.LENGTH_LONG).show();return;}
+            if(!prefs.getBoolean("ownership_verified",false)){
+                new AlertDialog.Builder(this).setTitle("Microsoft account required")
+                    .setMessage("Game launch is locked until Minecraft ownership is verified through the official Microsoft sign-in flow. This build does not yet contain the registered sign-in client.")
+                    .setPositiveButton("OK",null).show(); return;
+            }
             startActivity(new Intent(this,HorizonActivity.class));
         });
         actions.addView(play,new LinearLayout.LayoutParams(dp(174),dp(52)));
-        TextView guest=txt("GUEST ENABLED",10,CYAN,true);
+        TextView guest=txt(prefs.getBoolean("ownership_verified",false)?"OWNERSHIP VERIFIED":"ACCOUNT NOT VERIFIED",10,CYAN,true);
         guest.setPadding(dp(12),0,0,0);actions.addView(guest);
         controlPanel.addView(actions);
         FrameLayout.LayoutParams panelLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.LEFT);
@@ -136,26 +141,43 @@ public final class HomeActivity extends Activity {
             @Override public void onSurfaceTextureUpdated(SurfaceTexture texture){}
         });
     }
+    private volatile int backgroundGeneration=0;
     private void prepareBackground(SurfaceTexture texture){
-        try{
-            File video=new File(getFilesDir(),"turbo_updates/assets/turbo_background.mp4");
-            if(!video.isFile()) video=new File(getCacheDir(),"turbo_background.mp4");
-            File parent=video.getParentFile();
-            if(parent!=null&&!parent.exists()&&!parent.mkdirs()) throw new java.io.IOException("Cannot create video cache folder");
-            if(!video.exists()) try(InputStream in=getAssets().open("turbo_background.mp4");FileOutputStream out=new FileOutputStream(video)){
-                byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);
-            }
-            releaseBackground();
-            backgroundPlayer=new MediaPlayer();
-            backgroundSurface=new Surface(texture);
-            backgroundPlayer.setDataSource(this,Uri.fromFile(video));
-            backgroundPlayer.setSurface(backgroundSurface);
-            backgroundPlayer.setVolume(0f,0f);
-            backgroundPlayer.setLooping(true);
-            backgroundPlayer.setOnPreparedListener(mp->mp.start());
-            backgroundPlayer.setOnErrorListener((mp,what,extra)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
-            backgroundPlayer.prepareAsync();
-        }catch(Exception e){backgroundVideo.setBackgroundColor(NAVY);}
+        final int generation=++backgroundGeneration;
+        new Thread(()->{
+            File video=null;
+            try{
+                File updated=new File(getFilesDir(),"turbo_updates/assets/turbo_background.mp4");
+                if(updated.isFile()) video=updated;
+                else {
+                    File cache=new File(getCacheDir(),"turbo_background.mp4");
+                    int appVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+                    int cachedVersion=prefs.getInt("background_asset_version",-1);
+                    if(!cache.isFile()||cachedVersion!=appVersion){
+                        File temp=new File(getCacheDir(),"turbo_background.mp4.tmp");
+                        try(InputStream in=getAssets().open("turbo_background.mp4");FileOutputStream out=new FileOutputStream(temp)){
+                            byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);out.getFD().sync();
+                        }
+                        if(cache.exists()&&!cache.delete())throw new java.io.IOException("Cannot replace cached video");
+                        if(!temp.renameTo(cache))throw new java.io.IOException("Cannot activate cached video");
+                        prefs.edit().putInt("background_asset_version",appVersion).apply();
+                    }
+                    video=cache;
+                }
+                final File ready=video;
+                runOnUiThread(()->{
+                    if(isFinishing()||isDestroyed()||generation!=backgroundGeneration)return;
+                    try{
+                        releaseBackground(); backgroundPlayer=new MediaPlayer(); backgroundSurface=new Surface(texture);
+                        backgroundPlayer.setDataSource(this,Uri.fromFile(ready)); backgroundPlayer.setSurface(backgroundSurface);
+                        backgroundPlayer.setVolume(0f,0f); backgroundPlayer.setLooping(true);
+                        backgroundPlayer.setOnPreparedListener(mp->{if(!isFinishing()&&!isDestroyed())mp.start();});
+                        backgroundPlayer.setOnErrorListener((mp,what,extra)->{backgroundVideo.setBackgroundColor(NAVY);return true;});
+                        backgroundPlayer.prepareAsync();
+                    }catch(Exception error){backgroundVideo.setBackgroundColor(NAVY);releaseBackground();}
+                });
+            }catch(Exception error){runOnUiThread(()->{if(generation==backgroundGeneration&&!isDestroyed())backgroundVideo.setBackgroundColor(NAVY);});}
+        },"turbo-video-cache").start();
     }
 
     private void releaseBackground(){
@@ -171,20 +193,24 @@ public final class HomeActivity extends Activity {
         super.onActivityResult(req,result,data);
         if(req!=PICK_SKIN||result!=RESULT_OK||data==null||data.getData()==null)return;
         try(InputStream in=getContentResolver().openInputStream(data.getData())){
+            android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds=true;
+            android.graphics.BitmapFactory.decodeStream(getContentResolver().openInputStream(data.getData()),null,bounds);
+            if(bounds.outWidth!=64||(bounds.outHeight!=64&&bounds.outHeight!=32)){toast("Choose a 64×64 or legacy 64×32 Minecraft PNG skin.");return;}
             android.graphics.Bitmap bmp=android.graphics.BitmapFactory.decodeStream(in);
-            if(bmp==null||bmp.getWidth()!=64||bmp.getHeight()!=64){toast("Choose a standard 64×64 Minecraft PNG skin.");return;}
+            if(bmp==null){toast("The selected PNG could not be decoded.");return;}
             File out=new File(getFilesDir(),"turbo_skin.png");
             try(FileOutputStream stream=new FileOutputStream(out)){bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream);}
-            steveView.setSkinPath(out.getAbsolutePath());skinStatus.setText("CUSTOM SKIN LOADED");
+            if(steveView!=null)steveView.setSkinPath(out.getAbsolutePath());
+            if(skinStatus!=null)skinStatus.setText("CUSTOM SKIN LOADED");
             toast("Skin imported and applied to the 3D Steve preview.");
         }catch(Exception e){toast("Skin import failed: "+e.getMessage());}
     }
 
     private void showAccounts(){
         new AlertDialog.Builder(this).setTitle("Player profile")
-            .setMessage("Guest account is enabled and works offline. No sign-in is required. Ely.by login is not configured in this build.")
-            .setPositiveButton("Continue as Guest",(d,w)->{accountMode="Guest (offline)";prefs.edit().putString("account_mode",accountMode).apply();accountLabel.setText(accountMode);})
-            .setNegativeButton("Close",null).show();
+            .setMessage("Microsoft sign-in is not configured in this build. Offline Guest is locked until ownership has been verified once. No account has been marked as verified.")
+            .setPositiveButton("OK",null).show();
     }
 
     private void showSettings(){
@@ -235,5 +261,5 @@ public final class HomeActivity extends Activity {
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     @Override protected void onPause(){if(backgroundPlayer!=null&&backgroundPlayer.isPlaying())backgroundPlayer.pause();if(steveView!=null)steveView.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(backgroundPlayer!=null&&!backgroundPlayer.isPlaying())try{backgroundPlayer.start();}catch(IllegalStateException ignored){}if(steveView!=null)steveView.onResume();}
-    @Override protected void onDestroy(){releaseBackground();super.onDestroy();}
+    @Override protected void onDestroy(){backgroundGeneration++;releaseBackground();super.onDestroy();}
 }
