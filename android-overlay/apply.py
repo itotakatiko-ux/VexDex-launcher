@@ -21,6 +21,12 @@ replace_once(gradle,
 replace_once(strings, '<string name="app_name">Horizon</string>',
     '<string name="app_name">TURBO Launcher</string>')
 
+# Bind the selected Guest profile to Horizon's actual offline player name.
+launch_options = Path("crates/horizon-client/src/game/runtime/launch_options.rs")
+replace_once(launch_options,
+    'player_name: std::env::var("HORIZON_PLAYER_NAME")\\n                .ok()\\n                .filter(|n| !n.is_empty()),',
+    'player_name: std::env::var("HORIZON_PLAYER_NAME")\\n                .ok()\\n                .filter(|n| !n.is_empty())\\n                .or_else(|| {\\n                    let path = horizon_client::android::backend::data_dir().join("turbo_guest_name.txt");\\n                    std::fs::read_to_string(path).ok().map(|name| name.trim().to_owned())\\n                        .filter(|name| horizon_client::offline_name::is_valid(name))\\n                }),')
+
 src = manifest.read_text(encoding="utf-8")
 app_start = src.index("<application")
 app_end = src.index(">", app_start)
