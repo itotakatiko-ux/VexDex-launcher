@@ -40,7 +40,7 @@ public final class UpdateManager {
                             .setMessage("You're up to date. Content version " + installed + ".")
                             .setPositiveButton("OK", null).show();
                     } else if (url.isEmpty() || hash.length() != 64) {
-                        new AlertDialog.Builder(activity).setTitle("TURBO Update Center")
+                        if (!silent) new AlertDialog.Builder(activity).setTitle("TURBO Update Center")
                             .setMessage("A newer content version is listed, but its package has not been published yet.")
                             .setPositiveButton("OK", null).show();
                     } else {
